@@ -1,0 +1,49 @@
+{
+  "users": [
+    {
+      "id": 1,
+      "username": "retest_user",
+      "nickname": "复验",
+      "password": "$2a$08$0cTwxXYiPY1QAAn8lf.0ruBGbAHDo/JiUkGNHcprdf/xLY43jh/d6",
+      "createdAt": "2026-12-27T22:33:00.196Z",
+      "stats": {
+        "words": 0,
+        "grammar": 0,
+        "listen": 0,
+        "speak": 0,
+        "streak": 0,
+        "lastStudyDate": null
+      },
+      "progress": {},
+      "achievements": [],
+      "preferences": {
+        "languages": [],
+        "levelGoal": "A1"
+      }
+    }
+  ],
+  "posts": [
+    {
+      "id": 2,
+      "authorId": 1,
+      "title": "复验打卡",
+      "content": "修复后发帖测试",
+      "lang": "ja",
+      "likes": 1,
+      "likedBy": [
+        1
+      ],
+      "comments": [
+        {
+          "id": 3,
+          "authorId": 1,
+          "authorName": "复验",
+          "content": "支持一下",
+          "createdAt": "2026-12-27T22:33:10.966Z"
+        }
+      ],
+      "createdAt": "2026-12-27T22:33:06.909Z"
+    }
+  ],
+  "seq": 4
+}

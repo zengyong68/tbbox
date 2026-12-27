@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LangVerse · 多语种沉浸式学习平台</title>
+<style>
+:root{
+  --bg:#f4f6fb; --card:#ffffff; --ink:#1e293b; --muted:#64748b;
+  --primary:#6366f1; --primary-d:#4f46e5; --ok:#10b981; --warn:#f59e0b; --err:#ef4444;
+  --border:#e2e8f0; --shadow:0 4px 16px rgba(30,41,59,.08);
+  --radius:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
+a{color:inherit;text-decoration:none}
+button{cursor:pointer;font-family:inherit}
+input,textarea{font-family:inherit;font-size:15px}
+/* ---------- 布局 ---------- */
+.nav{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:18px;padding:10px 22px}
+.logo{font-size:20px;font-weight:800;background:linear-gradient(90deg,#6366f1,#ec4899);-webkit-background-clip:text;background-clip:text;color:white}
+.nav .links{display:flex;gap:4px;flex:1}
+.nav .links button{background:none;border:none;padding:8px 12px;border-radius:8px;font-size:14px;color:var(--muted)}
+.nav .links button.active,.nav .links button:hover{background:#eef2ff;color:var(--primary-d);font-weight:600}
+.nav .user{display:flex;align-items:center;gap:10px;font-size:14px}
+.avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#6366f1,#ec4899);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+.container{max-width:1080px;margin:0 auto;padding:24px 18px 60px}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px}
+.grid{display:grid;gap:16px}
+.grid.cols-3{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.grid.cols-2{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
+h1{font-size:26px;margin-bottom:6px} h2{font-size:20px;margin:22px 0 12px} h3{font-size:16px}
+.muted{color:var(--muted);font-size:13px}
+.row{display:flex;align-items:center;gap:10px}
+.spread{justify-content:space-between}
+/* ---------- 按钮 ---------- */
+.btn{border:none;border-radius:10px;padding:10px 18px;font-size:14px;font-weight:600;background:var(--primary);color:#fff;transition:.15s}
+.btn:hover{background:var(--primary-d)}
+.btn.ghost{background:#eef2ff;color:var(--primary-d)}
+.btn.sm{padding:6px 12px;font-size:13px}
+.btn.danger{background:#fee2e2;color:var(--err)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+/* ---------- 表单 ---------- */
+.field{margin-bottom:14px}
+.field label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+.field input,.field textarea{width:100%;padding:11px 12px;border:1px solid var(--border);border-radius:10px;outline:none}
+.field input:focus,.field textarea:focus{border-color:var(--primary)}
+.auth-wrap{max-width:400px;margin:60px auto}
+.tabs{display:flex;background:#eef2ff;border-radius:10px;padding:4px;margin-bottom:18px}
+.tabs button{flex:1;border:none;background:none;padding:8px;border-radius:8px;font-weight:600;color:var(--muted)}
+.tabs button.active{background:#fff;color:var(--primary-d);box-shadow:var(--shadow)}
+/* ---------- 课程卡 ---------- */
+.course-card{position:relative;overflow:hidden;transition:.2s}
+.course-card:hover{transform:translateY(-3px)}
+.course-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.lang-badge{font-size:12px;padding:3px 8px;border-radius:20px;color:#fff}
+.progress-bar{height:8px;background:#eef2ff;border-radius:6px;overflow:hidden;margin:10px 0 6px}
+.progress-bar>i{display:block;height:100%;background:linear-gradient(90deg,#6366f1,#ec4899);border-radius:6px;transition:width .4s}
+.unit-item{border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.modules{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.mod-chip{font-size:11px;padding:3px 8px;border-radius:6px;background:#f1f5f9;color:var(--muted)}
+.mod-chip.done{background:#dcfce7;color:#16a34a}
+/* ---------- 学习页 ---------- */
+.lesson-stage{max-width:640px;margin:0 auto}
+.word-card{text-align:center;padding:34px 20px}
+.word-card .w{font-size:34px;font-weight:800}
+.word-card .roman{color:var(--primary);margin:8px 0}
+.word-card .meaning{font-size:20px;margin-bottom:10px}
+.options{display:grid;gap:10px;margin-top:16px}
+.opt{padding:13px;border:2px solid var(--border);border-radius:12px;background:#fff;text-align:left;font-size:15px;transition:.15s}
+.opt:hover{border-color:var(--primary)}
+.opt.correct{border-color:var(--ok);background:#dcfce7}
+.opt.wrong{border-color:var(--err);background:#fee2e2}
+.feedback{margin-top:14px;padding:12px;border-radius:10px;font-size:14px;display:none}
+.feedback.show{display:block}
+.feedback.good{background:#dcfce7;color:#15803d}
+.feedback.bad{background:#fee2e2;color:#b91c1c}
+.audio-btn{width:52px;height:52px;border-radius:50%;background:var(--primary);color:#fff;border:none;font-size:20px}
+.audio-btn.rec{background:var(--err);animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.6}}
+.stepper{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;margin-bottom:14px}
+/* ---------- 社区 ---------- */
+.post{border-bottom:1px solid var(--border);padding:14px 0}
+.post:last-child{border-bottom:none}
+.post h4{font-size:16px;margin-bottom:4px}
+.post .meta{font-size:12px;color:var(--muted);margin:6px 0}
+.like-btn{border:none;background:#f1f5f9;border-radius:20px;padding:5px 12px;font-size:13px}
+.like-btn.liked{background:#fce7f3;color:#db2777}
+.comments{margin-top:10px;background:#f8fafc;border-radius:10px;padding:10px}
+.comment{font-size:13px;margin:6px 0}
+/* ---------- 成就 ---------- */
+.ach{display:flex;gap:14px;align-items:center;padding:14px;border:1px solid var(--border);border-radius:12px}
+.ach.locked{opacity:.45;filter:grayscale(1)}
+.ach .icon{font-size:32px}
+/* ---------- Toast ---------- */
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1e293b;color:#fff;padding:12px 20px;border-radius:10px;font-size:14px;z-index:99;display:none;max-width:90%}
+.hero{background:linear-gradient(120deg,#6366f1,#8b5cf6 55%,#ec4899);color:#fff;border-radius:18px;padding:36px 30px;margin-bottom:24px}
+.hero h1{color:#fff;font-size:30px}
+.hero p{opacity:.9;margin-top:8px}
+.stat-chip{background:rgba(255,255,255,.18);border-radius:10px;padding:10px 14px;text-align:center}
+.stat-chip b{font-size:20px;display:block}
+@media(max-width:640px){.nav .links button{padding:8px 8px;font-size:13px}}
+</style>
+</head>
+<body>
+<nav class="nav" id="nav"></nav>
+<div class="container" id="app"></div>
+<div id="toast"></div>
+
+<script>
+/* ================= 状态与工具 ================= */
+const S = {
+  token: localStorage.getItem("lv_token") || null,
+  user: JSON.parse(localStorage.getItem("lv_user") || "null"),
+  view: "home",
+  param: {},
+  coursesCache: null,
+  courseDetail: null
+};
+const $ = (sel, el=document) => el.querySelector(sel);
+const app = $("#app"), nav = $("#nav"), toastEl = $("#toast");
+
+function toast(msg){
+  toastEl.textContent = msg; toastEl.style.display = "block";
+  clearTimeout(toastEl._t); toastEl._t = setTimeout(()=>toastEl.style.display="none", 2600);
+}
+async function api(path, opts={}){
+  const headers = { "Content-Type":"application/json", ...(opts.headers||{}) };
+  if (S.token) headers.Authorization = "Bearer " + S.token;
+  const res = await fetch(path, { ...opts, headers, body: opts.body ? JSON.stringify(opts.body) : undefined });
+  const data = await res.json().catch(()=>({}));
+  if (res.status === 401 && S.token){ logout(); toast("请先登录"); render(); }
+  if (!res.ok) throw new Error(data.error || "请求失败");
+  return data;
+}
+function setUser(user){
+  S.user = user;
+  localStorage.setItem("lv_user", JSON.stringify(user));
+}
+function login(token, user){
+  S.token = token; localStorage.setItem("lv_token", token); setUser(user);
+}
+function logout(){
+  S.token = null; S.user = null;
+  localStorage.removeItem("lv_token"); localStorage.removeItem("lv_user");
+}
+function needLogin(){
+  if (!S.user){ toast("请先注册或登录"); go("auth"); return true; }
+  return false;
+}
+const VIEWS = ["home","courses","learn","progress","community","achievements","auth","recommend"];
+function go(view, param={}){ S.view = view; S.param = param; render(); window.scrollTo(0,0); }
+
+/* ================= 导航 ================= */
+function renderNav(){
+  const links = [
+    ["home","🏠 首页"],["courses","📚 课程"],["progress","📈 进度"],
+    ["recommend","🧭 推荐"],["community","💬 社区"],["achievements","🏆 成就"]
+  ];
+  nav.innerHTML = `
+    <a href="#" onclick="go('home');return false" class="logo">🌐 LangVerse</a>
+    <div class="links">
+      ${links.map(([v,t])=>`<button class="${S.view===v?'active':''}" onclick="go('${v}')">${t}</button>`).join("")}
+    </div>
+    <div class="user">
+      ${S.user
+        ? `<div class="avatar">${S.user.nickname[0].toUpperCase()}</div>
+           <span>${S.user.nickname}</span>
+           <button class="btn sm danger" onclick="logout();toast('已退出');go('home')">退出</button>`
+        : `<button class="btn sm" onclick="go('auth')">登录 / 注册</button>`}
+    </div>`;
+}
+
+/* ================= 各视图 ================= */
+async function render(){
+  renderNav();
+  try{
+    ({
+      home: vHome, courses: vCourses, learn: vLearn, progress: vProgress,
+      community: vCommunity, achievements: vAchievements, auth: vAuth, recommend: vRecommend
+    })[S.view]();
+  }catch(e){ app.innerHTML = `<div class="card">出错了：${e.message}</div>`; }
+}
+
+/* ---------- 首页 ---------- */
+function vHome(){
+  const u = S.user;
+  app.innerHTML = `
+    <div class="hero">
+      <h1>沉浸式多语种学习 🌍</h1>
+      <p>英语 · 日语 · 韩语，分级课程 + 单词记忆 / 语法 / 口语 / 听力四大模块，像玩游戏一样学语言。</p>
+      <div class="row" style="gap:12px;margin-top:20px;flex-wrap:wrap">
+        ${u ? `<div class="stat-chip"><b>${u.stats.words||0}</b>单词</div>
+               <div class="stat-chip"><b>${u.stats.streak||0}🔥</b>连续天数</div>
+               <div class="stat-chip"><b>${u.achievements.length}</b>成就</div>`
+            : `<button class="btn" style="background:#fff;color:#6366f1" onclick="go('auth')">免费开始学习</button>`}
+      </div>
+    </div>
+    <h2>✨ 平台能力</h2>
+    <div class="grid cols-3">
+      ${[
+        ["📊","分级课程体系","英/日/韩 × A1→B2 四个等级，循序渐进"],
+        ["🧠","四大互动模块","单词记忆、语法练习、口语跟读、听力训练"],
+        ["📈","学习进度追踪","逐单元逐模块记录，可视化掌握度"],
+        ["🧭","个性化推荐","根据进度自动推荐下一阶段课程"],
+        ["💬","社区交流","发帖、点赞、评论，与学伴一起进步"],
+        ["🏆","成就激励","9 种徽章成就，打卡连续学习有火焰标志"]
+      ].map(([i,t,d])=>`<div class="card"><div style="font-size:30px">${i}</div><h3 style="margin:8px 0">${t}</h3><p class="muted">${d}</p></div>`).join("")}
+    </div>
+    <h2>🚀 ${u?"继续学习":"热门课程"}</h2>
+    <div id="home-courses"></div>`;
+  loadCourseOutline().then(list=>{
+    const listEl = $("#home-courses");
+    if (!listEl) return;
+    listEl.innerHTML = `<div class="grid cols-3">${list.slice(0,3).map(courseCardHTML).join("")}</div>`;
+  });
+}
+
+async function loadCourseOutline(){
+  if (!S.coursesCache){
+    const data = await api("/api/courses");
+    S.coursesCache = data.courses;
+    S.achAll = data.achievements;
+  }
+  return S.coursesCache;
+}
+function userCourseProgress(courseId){
+  const p = S.user?.progress?.[courseId];
+  if (!p) return { done:0, total:0, pct:0, units:[] };
+  let done=0, total=0;
+  const units = Object.entries(p.units).map(([uid,u])=>{
+    const c = u.completedModules?.length||0;
+    done += c; total += 4;
+    return { uid, done:c };
+  });
+  return { done, total, pct: total? Math.round(done/total*100):0, units };
+}
+function courseCardHTML(c){
+  const pg = S.user ? userCourseProgress(c.id) : { pct:0 };
+  return `<div class="card course-card">
+    <div class="course-head">
+      <span style="font-size:26px">${c.emoji}</span>
+      <div><h3>${c.title}</h3>
+      <span class="lang-badge" style="background:${c.color}">${c.langName} · ${c.level}</span></div>
+    </div>
+    <p class="muted" style="min-height:36px">${c.description}</p>
+    <div class="progress-bar"><i style="width:${pg.pct}%"></i></div>
+    <div class="row spread"><span class="muted">${c.units.length} 个单元 · ${pg.pct}%</span>
+    <button class="btn sm" onclick="go('learn',{courseId:'${c.id}'})">${pg.pct>0?'继续':'开始'}</button></div>
+  </div>`;
+}
+
+/* ---------- 课程列表 ---------- */
+async function vCourses(){
+  app.innerHTML = `<h2>📚 全部课程</h2><div class="grid cols-3" id="clist"><p class="muted">加载中…</p></div>`;
+  const list = await loadCourseOutline();
+  $("#clist").innerHTML = list.map(courseCardHTML).join("");
+}
+
+/* ---------- 学习页 ---------- */
+let LS = null; // lesson session
+async function vLearn(){
+  const { courseId, unitId } = S.param;
+  const data = await api(`/api/courses/${courseId}`);
+  const c = data.course;
+  const unit = unitId ? c.units.find(u=>u.id===unitId) : c.units[0];
+  LS = { course:c, unit, module:"word", idx:0, score:0, answered:0 };
+  renderLearnHead();
+}
+function renderLearnHead(){
+  const { course, unit } = LS;
+  app.innerHTML = `
+    <div class="card" style="margin-bottom:14px">
+      <div class="row spread">
+        <div><span style="font-size:22px">${course.emoji}</span> <b>${course.title}</b>
+        <span class="muted"> / ${unit.title}</span></div>
+        <button class="btn sm ghost" onclick="go('courses')">← 退出学习</button>
+      </div>
+      <div class="modules" style="margin-top:10px">
+        ${[["word","🧠 单词记忆"],["grammar","✏️ 语法练习"],["listen","🎧 听力训练"],["speak","🗣️ 口语跟读"]]
+          .map(([k,t])=>`<button class="mod-chip ${LS.module===k?'done':''}" style="cursor:pointer" onclick="setModule('${k}')">${t}</button>`).join("")}
+      </div>
+    </div>
+    <div class="lesson-stage" id="stage"></div>`;
+  renderModule();
+}
+window.setModule = (m)=>{ LS.module=m; LS.idx=0; LS.score=0; LS.answered=0; renderLearnHead(); };
+
+function moduleItems(){
+  return LS.unit[LS.module] || [];
+}
+function renderModule(){
+  const items = moduleItems();
+  const stage = $("#stage");
+  if (!items.length){ stage.innerHTML = `<div class="card">该模块暂无内容</div>`; return; }
+  if (LS.idx >= items.length){ return renderModuleDone(); }
+  const item = items[LS.idx];
+  const total = items.length;
+  $("#stage") && (stage.innerHTML = `<div class="stepper"><span>${LS.module==='word'?'🧠 单词记忆':LS.module==='grammar'?'✏️ 语法练习':LS.module==='listen'?'🎧 听力训练':'🗣️ 口语跟读'}</span><span>${LS.idx+1} / ${total}</span></div>` + stage.innerHTML);
+
+  if (LS.module === "word"){
+    stage.innerHTML += `
+      <div class="card word-card">
+        <div class="w">${item.word}</div>
+        <div class="roman">${item.roman}</div>
+        <button class="audio-btn" onclick="speak('${escapeJs(item.word)}')">🔊</button>
+        <div style="margin-top:18px" id="w-actions">
+          <button class="btn" onclick="revealWord()">显示释义</button>
+        </div>
+        <div id="w-body" style="display:none;margin-top:14px">
+          <div class="meaning">${item.meaning}</div>
+          <p class="muted">${item.example}<br>${item.exampleCn}</p>
+          <div class="row" style="justify-content:center;gap:10px;margin-top:14px">
+            <button class="btn" onclick="answerWord(true)">😎 记住了</button>
+            <button class="btn ghost" onclick="answerWord(false)">🤔 还需复习</button>
+          </div>
+        </div>
+      </div>`;
+  } else if (LS.module === "grammar" || LS.module === "listen"){
+    const isListen = LS.module === "listen";
+    stage.innerHTML += `
+      <div class="card">
+        ${isListen?`<div class="row" style="justify-content:center;margin-bottom:14px">
+          <button class="audio-btn" onclick="speak('${escapeJs(item.audio)}')">▶️</button>
+          <span class="muted">点击播放音频（语音合成）</span></div>`:""}
+        <h3>${item.q}</h3>
+        ${isListen?`<p class="muted" id="cn-hint" style="display:none;margin-top:6px">译文：${item.cn}</p>`:""}
+        <div class="options" id="opts">
+          ${item.options.map((o,i)=>`<button class="opt" onclick="answerChoice(${i},${JSON.stringify(item.answer)})">${o}</button>`).join("")}
+        </div>
+        ${isListen?`<button class="btn sm ghost" style="margin-top:10px" onclick="document.getElementById('cn-hint').style.display='block'">显示译文</button>`:""}
+        <div class="feedback" id="fb"></div>
+      </div>`;
+  } else if (LS.module === "speak"){
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    stage.innerHTML += `
+      <div class="card word-card">
+        <h3>跟读下面的句子</h3>
+        <div class="w" style="font-size:24px;margin-top:10px">${item.text}</div>
+        <div class="muted" style="margin:8px 0">${item.cn}</div>
+        <p class="muted">💡 ${item.tip}</p>
+        <div class="row" style="justify-content:center;gap:12px;margin-top:16px">
+          <button class="audio-btn" onclick="speak('${escapeJs(item.text)}')">🔊</button>
+          <button class="audio-btn rec" id="rec-btn" onclick="startRecord('${escapeJs(item.text)}')">🎙️</button>
+        </div>
+        <p class="muted" id="rec-result" style="margin-top:12px">${SR?'点击 🎙️ 开始录音，说完自动对比':'当前浏览器不支持语音识别，请点“我已完成跟读”'}</p>
+        <div style="margin-top:14px"><button class="btn" onclick="finishSpeak()">我已完成跟读 ✓</button></div>
+      </div>`;
+  }
+}
+function escapeJs(s){ return String(s).replace(/\\/g,"\\\\").replace(/'/g,"\\'").replace(/"/g,"&quot;"); }
+window.speak = (text)=>{
+  try{
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = ({en:"en-US",ja:"ja-JP",ko:"ko-KR"})[LS?.course?.lang] || "en-US";
+    u.rate = .9;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  }catch(e){ toast("浏览器不支持语音播放"); }
+};
+window.revealWord = ()=>{ $("#w-body").style.display="block"; $("#w-actions").style.display="none"; };
+window.answerWord = (known)=>{
+  if (known) LS.score += 1;
+  LS.answered++; LS.idx++; renderModule();
+};
+window.answerChoice = (i, answer)=>{
+  document.querySelectorAll("#opts .opt").forEach((b,bi)=>{
+    b.disabled = true;
+    if (bi === answer) b.classList.add("correct");
+    else if (bi === i) b.classList.add("wrong");
+  });
+  const fb = $("#fb");
+  const item = moduleItems()[LS.idx];
+  if (i === answer){ LS.score++; fb.className="feedback show good"; fb.textContent = "✅ 回答正确！" + (item.explain?` ${item.explain}`:""); }
+  else { fb.className="feedback show bad"; fb.textContent = `❌ 正确答案：${item.options[answer]}。${item.explain||""}`; }
+  LS.answered++;
+  setTimeout(()=>{ LS.idx++; renderModule(); }, 1600);
+};
+window.startRecord = (target)=>{
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR){ toast("浏览器不支持语音识别"); return; }
+  const rec = new SR();
+  rec.lang = ({en:"en-US",ja:"ja-JP",ko:"ko-KR"})[LS.course.lang] || "en-US";
+  rec.interimResults = false; rec.maxAlternatives = 3;
+  $("#rec-btn").classList.add("rec");
+  rec.onresult = (e)=>{
+    const heard = e.results[0][0].transcript;
+    // 简单相似度对比
+    const a = target.toLowerCase().replace(/[^a-z가-힣぀-ヿ぀-ゟ゠-ヿ ]/g,"");
+    const b = heard.toLowerCase().replace(/[^a-z가-힣぀-ヿ぀-ゟ゠-ヿ ]/g,"");
+    const sim = a && b ? (a.split(" ").filter(w=>b.includes(w)).length / Math.max(a.split(" ").length,1)) : 0;
+    $("#rec-result").innerHTML = `听到：<b>"${heard}"</b><br>${sim>0.5?"🟢 相似度 "+Math.round(sim*100)+"%，读得不错！":"🟡 相似度较低，再听一遍原音试试"}`;
+    if (sim > 0.5) LS.score += 1;
+  };
+  rec.onerror = ()=>{ $("#rec-result").textContent = "录音失败，请检查麦克风权限"; };
+  rec.onend = ()=>{ $("#rec-btn").classList.remove("rec"); };
+  rec.start();
+};
+window.finishSpeak = ()=>{ LS.score += 1; LS.answered++; LS.idx++; renderModule(); };
+
+async function renderModuleDone(){
+  const total = moduleItems().length;
+  const pct = Math.round(LS.score / Math.max(LS.answered,1) * 100);
+  $("#stage").innerHTML = `
+    <div class="card word-card">
+      <div style="font-size:44px">${pct>=70?"🎉":"💪"}</div>
+      <h3 style="margin:10px 0">本模块完成！</h3>
+      <p>得分率 <b style="color:var(--primary)">${pct}%</b>（${LS.score}/${Math.max(LS.answered,1)}）</p>
+      <div class="row" style="justify-content:center;gap:10px;margin-top:16px">
+        <button class="btn ghost" onclick="retryModule()">再练一次</button>
+        <button class="btn" id="save-btn" onclick="saveProgress()">保存进度 ✓</button>
+      </div>
+    </div>`;
+  LS.finalScore = pct;
+}
+window.retryModule = ()=>{ LS.idx=0; LS.score=0; LS.answered=0; renderLearnHead(); };
+window.saveProgress = async ()=>{
+  if (!S.user){ toast("登录后才能保存进度"); return; }
+  try{
+    const r = await api("/api/progress", { method:"POST", body:{
+      courseId: LS.course.id, unitId: LS.unit.id, module: LS.module, score: LS.finalScore
+    }});
+    setUser({ ...S.user, progress:r.progress, stats:r.stats, achievements:r.user?.achievements || S.user.achievements });
+    // 重新拉取最新用户
+    const me = await api("/api/me"); setUser(me.user);
+    if (r.newAchievements?.length){
+      r.newAchievements.forEach(a=>toast(`🏆 解锁成就「${a.name}」！${a.icon}`));
+    } else toast("进度已保存");
+    go("courses");
+  }catch(e){ toast(e.message); }
+};
+
+/* ---------- 进度追踪 ---------- */
+async function vProgress(){
+  if (needLogin()) return;
+  const list = await loadCourseOutline();
+  const u = S.user;
+  const rows = list.map(c=>{
+    const pg = userCourseProgress(c.id);
+    const unitRows = c.units.map(un=>{
+      const pu = pg.units.find(x=>x.uid===un.id);
+      const done = pu?.done||0;
+      return `<div class="unit-item row spread">
+        <span style="font-size:13px">${un.title}</span>
+        <span class="mod-chip ${done>=4?'done':''}">${done}/4 模块</span></div>`;
+    }).join("");
+    return `<div class="card">
+      <div class="course-head"><span style="font-size:22px">${c.emoji}</span>
+        <div><h3>${c.title}</h3><span class="lang-badge" style="background:${c.color}">${c.level}</span></div></div>
+      <div class="progress-bar"><i style="width:${pg.pct}%"></i></div>
+      <p class="muted">总进度 ${pg.done}/${pg.total} 模块 · ${pg.pct}%</p>
+      <div style="margin-top:10px">${unitRows}</div>
+    </div>`;
+  }).join("");
+  app.innerHTML = `
+    <h2>📈 我的学习进度</h2>
+    <div class="grid cols-3" style="margin-bottom:18px">
+      ${[["📖",u.stats.words||0,"累计单词"],["✏️",u.stats.grammar||0,"语法题"],["🎧",u.stats.listen||0,"听力次数"],["🗣️",u.stats.speak||0,"口语次数"],["🔥",u.stats.streak||0,"连续打卡天数"],["🏆",u.achievements.length,"已获成就"]]
+        .map(([i,v,t])=>`<div class="card" style="text-align:center"><div style="font-size:26px">${i}</div><b style="font-size:22px">${v}</b><p class="muted">${t}</p></div>`).join("")}
+    </div>
+    <div class="grid cols-2">${rows}</div>`;
+}
+
+/* ---------- 个性化推荐 ---------- */
+async function vRecommend(){
+  if (needLogin()) return;
+  const data = await api("/api/recommend");
+  app.innerHTML = `
+    <h2>🧭 为你推荐</h2>
+    <p class="muted" style="margin-bottom:14px">基于你的学习进度、连续打卡和已学语言智能生成。</p>
+    <div class="grid cols-3">
+      ${data.recommendations.map(r=>`<div class="card course-card">
+        <div class="course-head"><span style="font-size:26px">${r.emoji}</span>
+        <div><h3>${r.title}</h3><span class="lang-badge" style="background:${r.color}">${r.langName} · ${r.level}</span></div></div>
+        <p class="muted">✨ ${r.reason}</p>
+        <button class="btn sm" style="margin-top:8px" onclick="go('learn',{courseId:'${r.courseId}'})">去学习 →</button>
+      </div>`).join("") || '<div class="card">暂无推荐，先去 A1 课程开始吧～</div>'}
+    </div>`;
+}
+
+/* ---------- 社区 ---------- */
+async function vCommunity(){
+  const data = await api("/api/posts");
+  const posts = data.posts;
+  app.innerHTML = `
+    <h2>💬 学习社区</h2>
+    ${S.user?`<div class="card" style="margin-bottom:16px">
+      <h3 style="margin-bottom:10px">发布新帖</h3>
+      <div class="field"><input id="p-title" placeholder="标题（如：打卡第 7 天，日语终于敢开口了！）"></div>
+      <div class="field"><textarea id="p-content" rows="3" placeholder="分享你的学习心得、提问、找学伴…"></textarea></div>
+      <div class="row spread"><select id="p-lang" style="padding:8px;border-radius:8px;border:1px solid var(--border)">
+        <option value="general">综合</option><option value="en">英语</option><option value="ja">日语</option><option value="ko">韩语</option></select>
+      <button class="btn" onclick="publishPost()">发布</button></div>
+    </div>`:`<div class="card" style="margin-bottom:16px" class="muted">登录后即可发帖、点赞、评论。<button class="btn sm" onclick="go('auth')">去登录</button></div>`}
+    <div class="card" id="plist">
+      ${posts.length? posts.map(postHTML).join("") : '<p class="muted">还没有帖子，来抢沙发～</p>'}
+    </div>`;
+}
+function postHTML(p){
+  return `<div class="post">
+    <h4>${escapeHtml(p.title)}</h4>
+    <p style="font-size:14px">${escapeHtml(p.content)}</p>
+    <div class="meta">👤 ${escapeHtml(p.authorName)} · ${new Date(p.createdAt).toLocaleString('zh-CN')} · #${p.lang}</div>
+    <div class="row" style="gap:8px">
+      <button class="like-btn ${p.likedBy?.includes(S.user?.id)?'liked':''}" onclick="likePost(${p.id})">👍 ${p.likes}</button>
+    </div>
+    ${p.comments?.length?`<div class="comments">${p.comments.map(c=>`<div class="comment"><b>${escapeHtml(c.authorName)}</b>：${escapeHtml(c.content)}</div>`).join("")}</div>`:""}
+    ${S.user?`<div class="row" style="margin-top:8px;gap:8px">
+      <input id="c-${p.id}" placeholder="友善评论…" style="flex:1;padding:8px;border:1px solid var(--border);border-radius:8px">
+      <button class="btn sm ghost" onclick="commentPost(${p.id})">回复</button></div>`:""}
+  </div>`;
+}
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m])); }
+window.publishPost = async ()=>{
+  try{
+    await api("/api/posts",{method:"POST",body:{title:$("#p-title").value,content:$("#p-content").value,lang:$("#p-lang").value}});
+    toast("发布成功"); vCommunity();
+  }catch(e){ toast(e.message); }
+};
+window.likePost = async (id)=>{
+  if (!S.user) return toast("请先登录");
+  await api(`/api/posts/${id}/like`,{method:"POST"});
+  vCommunity();
+};
+window.commentPost = async (id)=>{
+  const input = $(`#c-${id}`);
+  try{ await api(`/api/posts/${id}/comments`,{method:"POST",body:{content:input.value}}); vCommunity(); }
+  catch(e){ toast(e.message); }
+};
+
+/* ---------- 成就 ---------- */
+async function vAchievements(){
+  if (needLogin()) return;
+  if (!S.achAll) await loadCourseOutline();
+  const got = S.user.achievements || [];
+  app.innerHTML = `
+    <h2>🏆 成就墙</h2>
+    <p class="muted" style="margin-bottom:14px">已获得 ${got.length} / ${S.achAll.length} 枚徽章</p>
+    <div class="grid cols-2">
+      ${S.achAll.map(a=>`<div class="ach ${got.includes(a.id)?'':'locked'}">
+        <div class="icon">${a.icon}</div>
+        <div><h3>${a.name}</h3><p class="muted">${a.desc}</p></div>
+        <span style="margin-left:auto" class="muted">${got.includes(a.id)?'✅ 已解锁':'🔒 未解锁'}</span>
+      </div>`).join("")}
+    </div>`;
+}
+
+/* ---------- 登录 / 注册 ---------- */
+function vAuth(){
+  app.innerHTML = `
+  <div class="auth-wrap card">
+    <div class="tabs">
+      <button id="tab-login" class="active" onclick="switchTab('login')">登录</button>
+      <button id="tab-reg" onclick="switchTab('reg')">注册</button>
+    </div>
+    <div id="auth-body"></div>
+  </div>`;
+  window._authTab = "login";
+  renderAuthBody();
+}
+window.switchTab = (t)=>{
+  window._authTab = t;
+  $("#tab-login").classList.toggle("active", t==="login");
+  $("#tab-reg").classList.toggle("active", t==="reg");
+  renderAuthBody();
+};
+function renderAuthBody(){
+  const isReg = window._authTab === "reg";
+  $("#auth-body").innerHTML = `
+    <div class="field"><label>用户名</label><input id="a-user" placeholder="3 个字符以上"></div>
+    ${isReg?`<div class="field"><label>昵称（选填）</label><input id="a-nick" placeholder="展示给社区的名字"></div>`:""}
+    <div class="field"><label>密码</label><input id="a-pass" type="password" placeholder="6 位以上"></div>
+    <button class="btn" style="width:100%" onclick="submitAuth()">${isReg?'创建账号并开始学习':'登录'}</button>
+    <p class="muted" style="margin-top:10px;text-align:center">演示账号可直接注册新号体验</p>`;
+}
+window.submitAuth = async ()=>{
+  const username = $("#a-user").value.trim(), password = $("#a-pass").value;
+  const nickname = $("#a-nick")?.value?.trim();
+  try{
+    const r = await api(`/api/auth/${window._authTab === "reg" ? "register" : "login"}`,{method:"POST",body:{username,password,nickname}});
+    login(r.token, r.user);
+    toast(`欢迎，${r.user.nickname}！`);
+    go("home");
+  }catch(e){ toast(e.message); }
+};
+
+/* 初始渲染 */
+render();
+</script>
+</body>
+</html>
