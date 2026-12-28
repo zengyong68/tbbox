@@ -48,6 +48,7 @@
   .cat:active{transform:scale(.98)}
   .cat .thumb{width:64px;height:64px;border-radius:16px;flex-shrink:0;display:flex;align-items:center;justify-content:center;color:#fff}
   .cat.tao .thumb{background:linear-gradient(135deg,#FF7A3D,#FF5000)}
+  .cat.wage .thumb{background:linear-gradient(135deg,#3A7BF5,#1FA65A)}
   .cat .meta{flex:1;min-width:0}
   .cat .meta b{font-size:16px;display:flex;align-items:center;gap:8px}
   .cat .meta b .new{font-size:10px;background:var(--brand-soft);color:var(--brand);padding:2px 7px;border-radius:5px;font-weight:600}
@@ -112,6 +113,36 @@
   .me-list .row{display:flex;align-items:center;gap:12px;padding:15px 16px;border-bottom:1px solid var(--line);font-size:14px}
   .me-list .row:last-child{border:none}
   .me-list .arrow{margin-left:auto;color:var(--text-3)}
+  /* ===== 工资单内页 ===== */
+  .mode-switch{display:flex;margin:10px 20px 0;background:var(--card);border-radius:12px;padding:5px;gap:5px}
+  .mode-switch .m{flex:1;text-align:center;padding:9px 0;font-size:13px;border-radius:9px;color:var(--text-2);cursor:pointer;font-weight:600}
+  .mode-switch .m.on{background:var(--brand);color:#fff}
+  .wage-panel{display:none}
+  .wage-panel.active{display:block}
+  .rate-cards{display:flex;gap:10px;margin:14px 20px 0}
+  .rate-card{flex:1;background:var(--card);border-radius:12px;padding:14px;border:2px solid transparent;cursor:pointer}
+  .rate-card.on{border-color:var(--brand);background:var(--brand-soft)}
+  .rate-card .r-name{font-size:12px;color:var(--text-3)}
+  .rate-card .r-val{font-size:20px;font-weight:800;margin-top:4px}
+  .rate-card .r-val em{font-style:normal;font-size:11px;color:var(--text-3);font-weight:400}
+  .calc-box{background:var(--card);margin:14px 20px 0;border-radius:12px;padding:16px}
+  .calc-box label{font-size:12px;color:var(--text-3);display:block;margin-bottom:6px}
+  .calc-box .row{display:flex;gap:10px;align-items:center}
+  .calc-box input{flex:1;border:1px solid var(--line);border-radius:8px;padding:11px;font-size:16px;outline:none}
+  .calc-box input:focus{border-color:var(--brand)}
+  .calc-box .result{margin-top:14px;padding-top:14px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+  .calc-box .result b{font-size:22px;color:var(--brand)}
+  /* 计件单价表 */
+  .price-search{margin:14px 20px 0;height:40px;background:var(--card);border-radius:20px;display:flex;align-items:center;gap:8px;padding:0 14px;color:var(--text-3)}
+  .price-search input{border:none;outline:none;flex:1;font-size:13px;background:transparent;color:var(--text)}
+  .price-table{background:var(--card);margin:12px 20px 0;border-radius:12px;overflow:hidden}
+  .price-table .pt-head{display:flex;background:var(--bg);padding:10px 14px;font-size:11px;color:var(--text-3);font-weight:600}
+  .price-table .pt-row{display:flex;align-items:center;padding:11px 14px;border-top:1px solid var(--line);font-size:13px}
+  .pt-head div,.pt-row div{flex:1}
+  .pt-row .model{flex:2;font-weight:600}
+  .pt-row .price{color:var(--brand);font-weight:800}
+  .pt-row .price em{font-style:normal;font-size:10px;color:var(--text-3);font-weight:400}
+  .pt-tag{font-size:10px;background:#F0F1F5;color:var(--text-2);padding:2px 6px;border-radius:4px;margin-left:6px}
   .tabbar{height:76px;background:rgba(255,255,255,.95);backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;padding-bottom:14px;position:sticky;bottom:0;z-index:40}
   .tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10px;color:var(--text-3);cursor:pointer}
   .tab.on{color:var(--brand);font-weight:600}
@@ -141,7 +172,20 @@
     <div class="page active" id="page-home">
       <div class="home-title">
         <h2>全部分类</h2>
-        <span>共 1 个已上线</span>
+        <span>共 2 个已上线</span>
+      </div>
+      <div class="cat wage" id="entry-wage">
+        <div class="thumb">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/></svg>
+        </div>
+        <div class="meta">
+          <b>工资单 <span class="new">已上线</span></b>
+          <p>计件单价核算 · 计时工时结算（37.5 / 35 元每小时）</p>
+          <div class="tags"><i>计件</i><i>计时 37.5</i><i>计时 35</i></div>
+        </div>
+        <div class="arrow">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+        </div>
       </div>
       <div class="cat tao" id="entry-taobao">
         <div class="thumb">
@@ -189,6 +233,59 @@
         <div class="tool"><div class="icon c8"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h8"/></svg></div><p>详情生成</p></div>
       </div>
     </div>
+
+    <!-- ========== 工资单内页 ========== -->
+    <div class="page" id="page-wage">
+      <div class="sub-head">
+        <h2>工资单</h2>
+        <p>计件单价核算 · 计时工时结算</p>
+      </div>
+
+      <!-- 计时 / 计件 切换 -->
+      <div class="mode-switch">
+        <div class="m on" data-mode="hour">计时结算</div>
+        <div class="m" data-mode="piece">计件结算</div>
+      </div>
+
+      <!-- ===== 计时候选面板 ===== -->
+      <div class="wage-panel active" id="panel-hour">
+        <div class="rate-cards">
+          <div class="rate-card on" data-rate="37.5">
+            <div class="r-name">标准计时</div>
+            <div class="r-val">37.5 <em>元 / 小时</em></div>
+          </div>
+          <div class="rate-card" data-rate="35">
+            <div class="r-name">普通计时</div>
+            <div class="r-val">35 <em>元 / 小时</em></div>
+          </div>
+        </div>
+        <div class="calc-box">
+          <label>本次工作小时数</label>
+          <div class="row">
+            <input type="number" id="hour-input" placeholder="如 8" inputmode="decimal">
+          </div>
+          <div class="result">
+            <span style="font-size:13px;color:var(--text-3)">应发工资</span>
+            <b id="hour-result">¥0.00</b>
+          </div>
+        </div>
+        <p style="font-size:11px;color:var(--text-3);margin:12px 20px 0">点工（按小时计酬）同样适用此两档费率，如镜面/返修/打毛刺点工。</p>
+      </div>
+
+      <!-- ===== 计件候选面板 ===== -->
+      <div class="wage-panel" id="panel-piece">
+        <div class="price-search">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+          <input type="text" id="price-filter" placeholder="搜索型号，如：7089 / 皂液器">
+        </div>
+        <div style="font-size:12px;color:var(--text-3);margin:12px 20px 0" id="price-count">共 0 个型号（已按名称去重）</div>
+        <div class="price-table">
+          <div class="pt-head"><div class="model">型号 / 名称</div><div>工价</div><div>类型</div></div>
+          <div id="price-body"></div>
+        </div>
+      </div>
+    </div>
+
     <div class="page" id="page-discover">
       <div style="padding:6px 20px 0;font-size:18px;font-weight:800">运营干货</div>
       <div class="discover-banner">
@@ -269,12 +366,139 @@
   document.getElementById('entry-taobao').addEventListener('click',()=>{
     showPage('taobao');
   });
+  document.getElementById('entry-wage').addEventListener('click',()=>{
+    showPage('wage');
+  });
   document.querySelectorAll('.chip').forEach(c=>{
     c.addEventListener('click',()=>{
       document.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));
       c.classList.add('on');
     });
   });
+
+  /* ============ 工资单：计时/计件 切换 ============ */
+  const modeBtns=document.querySelectorAll('.mode-switch .m');
+  const panels={hour:document.getElementById('panel-hour'),piece:document.getElementById('panel-piece')};
+  modeBtns.forEach(b=>{
+    b.addEventListener('click',()=>{
+      modeBtns.forEach(x=>x.classList.remove('on'));
+      b.classList.add('on');
+      Object.values(panels).forEach(p=>p.classList.remove('active'));
+      panels[b.dataset.mode].classList.add('active');
+    });
+  });
+
+  /* ---- 计时：选费率 + 输小时数 ---- */
+  let curRate=37.5;
+  const hourInput=document.getElementById('hour-input');
+  const hourResult=document.getElementById('hour-result');
+  document.querySelectorAll('.rate-card').forEach(rc=>{
+    rc.addEventListener('click',()=>{
+      document.querySelectorAll('.rate-card').forEach(x=>x.classList.remove('on'));
+      rc.classList.add('on');
+      curRate=parseFloat(rc.dataset.rate);
+      calcHour();
+    });
+  });
+  function calcHour(){
+    const h=parseFloat(hourInput.value)||0;
+    hourResult.textContent='¥'+(h*curRate).toFixed(2);
+  }
+  hourInput.addEventListener('input',calcHour);
+
+  /* ---- 计件：单价表（已从4张工资单提取并去重） ----
+     type: 正常 / 半价 / 退镀 / 点工 / 返修 / 差价 */
+  const PRICES=[
+    {m:'7089铅球 打毛刺',p:0.15,t:'正常'},
+    {m:'305手棒',p:0.3,t:'正常'},
+    {m:'7995体',p:0.48,t:'正常'},
+    {m:'201皂液器出液管 800#',p:0.32,t:'正常'},
+    {m:'201皂液器头 800#',p:0.38,t:'正常'},
+    {m:'201皂液器底盘',p:0.25,t:'正常'},
+    {m:'7995底盘',p:0.26,t:'正常'},
+    {m:'207皂液器头 800#',p:0.5,t:'正常'},
+    {m:'305体 退镀',p:0.88,t:'退镀'},
+    {m:'305手柄',p:0.45,t:'正常'},
+    {m:'207皂液器出液管 800#',p:0.35,t:'正常'},
+    {m:'6036配件',p:0.4,t:'正常'},
+    {m:'207皂液器底座',p:1,t:'正常'},
+    {m:'201皂液器接管',p:0.25,t:'正常'},
+    {m:'7089体',p:1.9,t:'正常'},
+    {m:'305体',p:1.52,t:'正常'},
+    {m:'7058手柄 600#',p:0.95,t:'正常'},
+    {m:'7321体 600#',p:2.66,t:'正常'},
+    {m:'7072体帽',p:2.19,t:'正常'},
+    {m:'7081体',p:2.85,t:'正常'},
+    {m:'7321体',p:3.14,t:'正常'},
+    {m:'302出水口',p:0.15,t:'正常'},
+    {m:'7001元宝 退镀',p:1.52,t:'退镀'},
+    {m:'7089体 退镀',p:1.6,t:'退镀'},
+    {m:'7301体 退镀',p:1.92,t:'退镀'},
+    {m:'7020手柄 退镀',p:0.85,t:'退镀'},
+    {m:'201皂液器接管 退镀',p:0.25,t:'退镀'},
+    {m:'7301体',p:2.28,t:'正常'},
+    {m:'7013底盘',p:0.26,t:'正常'},
+    {m:'77106A手棒 拉丝',p:0.36,t:'正常'},
+    {m:'77090压紧帽 拉丝',p:0.45,t:'正常'},
+    {m:'77090手柄 拉丝',p:0.5,t:'正常'},
+    {m:'99002顶喷压帽 毛坯',p:0.3,t:'正常'},
+    {m:'7001元宝',p:1.81,t:'正常'},
+    {m:'7058体',p:2.19,t:'正常'},
+    {m:'99002球头 拉丝',p:0.5,t:'正常'},
+    {m:'B-2001面板 抛麻轮',p:2.1,t:'正常'},
+    {m:'77337D体 返修拉丝',p:1.8,t:'返修'},
+    {m:'77337D管 返修抛光+拉丝',p:3,t:'返修'},
+    {m:'77373管 回火 抛光+拉丝',p:3,t:'正常'},
+    {m:'77624管 回火 抛光+拉丝',p:0.5,t:'正常'},
+    {m:'77090B手柄头',p:3.34,t:'正常'},
+    {m:'77301体（外焊）车外圆 抛光+不拉丝',p:2.2,t:'正常'},
+    {m:'13082底盘 抛麻轮',p:2.2,t:'正常'},
+    {m:'77628弯管座总成',p:2.2,t:'正常'},
+    {m:'77628手棒',p:0.36,t:'正常'},
+    {m:'88012手柄头 镜面',p:1.8,t:'正常'},
+    {m:'88012手棒 镜面',p:1.8,t:'正常'},
+    {m:'77333A喷头外壳 拉丝',p:0.3,t:'正常'},
+    {m:'201皂液器头 退镀',p:0.45,t:'退镀'},
+    {m:'7089体 退镀',p:1.6,t:'退镀'},
+    {m:'7020手柄 退镀',p:0.85,t:'退镀'},
+    {m:'SUS-AIR-HDL手柄 拉丝抛麻轮',p:1.8,t:'正常'},
+    {m:'99002手柄焊接总成 镜面',p:3.15,t:'正常'},
+    {m:'AIR-HDL手柄 抛麻轮',p:1.8,t:'正常'},
+    {m:'AIR-01手棒 抛麻轮',p:1,t:'正常'},
+    {m:'99110-不锈钢手持花洒 用拉丝抛镜面',p:4.55,t:'正常'},
+    {m:'CAP-06阀芯套',p:0.5,t:'正常'},
+    {m:'77372底盘 镜面',p:0.98,t:'正常'},
+    {m:'77337D体',p:10.5,t:'正常'},
+    {m:'B-2004面板 抛麻轮 差价',p:0.5,t:'差价'},
+    {m:'点工99002固定支架接头、77372手柄、99002按钮',p:37.5,t:'点工'},
+    {m:'点工99002手柄镜面',p:37.5,t:'点工'},
+    {m:'点工打毛刺77090',p:35,t:'点工'},
+    {m:'点工镜面产品',p:37.5,t:'点工'},
+    {m:'点工返修99002体、99002按钮',p:37.5,t:'点工'},
+    {m:'点工镜面99002手柄、77090手柄、99002固定支架接头',p:300,t:'点工'},
+    {m:'点工返修',p:35,t:'点工'},
+    {m:'点工返修88026体返修抛麻光',p:35,t:'点工'},
+    {m:'点工返修88027体焊接总成返修抛麻光',p:35,t:'点工'},
+    {m:'点工77372分水手柄镜面',p:35,t:'点工'},
+    {m:'点工返修88027、88026、13082体底盘等',p:35,t:'点工'},
+    {m:'点工77372分水手柄、77624手柄镜面',p:35,t:'点工'}
+  ];
+  const typeColor={'正常':'var(--text-2)','退镀':'#D99A00','返修':'#F53A6B','点工':'#3A7BF5','差价':'#1FA65A'};
+  const priceBody=document.getElementById('price-body');
+  const priceCount=document.getElementById('price-count');
+  function renderPrice(filter=''){
+    const f=filter.trim().toLowerCase();
+    const list=PRICES.filter(x=>!f||x.m.toLowerCase().includes(f));
+    priceCount.textContent=`共 ${list.length} 个型号（已按名称去重）`;
+    priceBody.innerHTML=list.map(x=>`
+      <div class="pt-row">
+        <div class="model">${x.m}</div>
+        <div class="price">¥${x.p}<em> /件</em></div>
+        <div><span class="pt-tag" style="color:${typeColor[x.t]||'var(--text-2)'}">${x.t}</span></div>
+      </div>`).join('');
+  }
+  renderPrice();
+  document.getElementById('price-filter').addEventListener('input',e=>renderPrice(e.target.value));
 </script>
 </body>
 </html>
