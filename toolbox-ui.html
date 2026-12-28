@@ -143,6 +143,25 @@
   .pt-row .price{color:var(--brand);font-weight:800}
   .pt-row .price em{font-style:normal;font-size:10px;color:var(--text-3);font-weight:400}
   .pt-tag{font-size:10px;background:#F0F1F5;color:var(--text-2);padding:2px 6px;border-radius:4px;margin-left:6px}
+  /* 记录功能 */
+  .btn-primary{display:block;width:calc(100% - 0px);margin-top:12px;background:var(--brand);color:#fff;border:none;border-radius:10px;padding:12px;font-size:14px;font-weight:700;cursor:pointer}
+  .btn-primary:active{opacity:.85}
+  .pt-row{cursor:pointer}
+  .pt-row:active{background:var(--brand-soft)}
+  .records{margin:16px 20px 0}
+  .records .r-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .records .r-head h3{font-size:15px;font-weight:800}
+  .records .r-head .total{font-size:15px;font-weight:800;color:var(--brand)}
+  .rec-item{background:var(--card);border-radius:10px;padding:12px 14px;margin-bottom:8px;display:flex;align-items:center;gap:10px}
+  .rec-item .info{flex:1;min-width:0}
+  .rec-item .info b{font-size:13px;display:block}
+  .rec-item .info span{font-size:11px;color:var(--text-3)}
+  .rec-item .amt{font-size:14px;font-weight:800;color:var(--brand)}
+  .rec-item .del{color:var(--text-3);font-size:12px;cursor:pointer;padding:4px}
+  .rec-empty{text-align:center;color:var(--text-3);font-size:12px;padding:24px 0}
+  .rec-type{font-size:10px;padding:2px 6px;border-radius:4px;margin-right:6px}
+  .rec-type.hour{background:#EAF3FF;color:#3A7BF5}
+  .rec-type.piece{background:#EAF9EE;color:#1FA65A}
   .tabbar{height:76px;background:rgba(255,255,255,.95);backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;padding-bottom:14px;position:sticky;bottom:0;z-index:40}
   .tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10px;color:var(--text-3);cursor:pointer}
   .tab.on{color:var(--brand);font-weight:600}
@@ -268,6 +287,7 @@
             <span style="font-size:13px;color:var(--text-3)">应发工资</span>
             <b id="hour-result">¥0.00</b>
           </div>
+          <button class="btn-primary" id="btn-add-hour">记录本次工时</button>
         </div>
         <p style="font-size:11px;color:var(--text-3);margin:12px 20px 0">点工（按小时计酬）同样适用此两档费率，如镜面/返修/打毛刺点工。</p>
       </div>
@@ -279,10 +299,27 @@
           <input type="text" id="price-filter" placeholder="搜索型号，如：7089 / 皂液器">
         </div>
         <div style="font-size:12px;color:var(--text-3);margin:12px 20px 0" id="price-count">共 0 个型号（已按名称去重）</div>
+        <div class="calc-box" id="piece-input-box" style="display:none">
+          <label id="piece-model-label">选择型号</label>
+          <div class="row">
+            <input type="number" id="piece-qty" placeholder="合格数量" inputmode="decimal">
+            <input type="number" id="piece-half" placeholder="半价数量（选填）" inputmode="decimal" style="max-width:110px">
+          </div>
+          <button class="btn-primary" id="btn-add-piece">记录本次计件</button>
+        </div>
         <div class="price-table">
           <div class="pt-head"><div class="model">型号 / 名称</div><div>工价</div><div>类型</div></div>
           <div id="price-body"></div>
         </div>
+      </div>
+
+      <!-- ===== 记录列表（计时/计件通用） ===== -->
+      <div class="records">
+        <div class="r-head">
+          <h3>本月记录</h3>
+          <span class="total" id="rec-total">¥0.00</span>
+        </div>
+        <div id="rec-list"><div class="rec-empty">还没有记录，先去上面记一笔吧</div></div>
       </div>
     </div>
 
@@ -486,19 +523,87 @@
   const typeColor={'正常':'var(--text-2)','退镀':'#D99A00','返修':'#F53A6B','点工':'#3A7BF5','差价':'#1FA65A'};
   const priceBody=document.getElementById('price-body');
   const priceCount=document.getElementById('price-count');
+  let curPiece=null;   // 当前选中的计件型号
   function renderPrice(filter=''){
     const f=filter.trim().toLowerCase();
     const list=PRICES.filter(x=>!f||x.m.toLowerCase().includes(f));
     priceCount.textContent=`共 ${list.length} 个型号（已按名称去重）`;
-    priceBody.innerHTML=list.map(x=>`
-      <div class="pt-row">
+    priceBody.innerHTML=list.map((x,i)=>`
+      <div class="pt-row" data-idx="${PRICES.indexOf(x)}">
         <div class="model">${x.m}</div>
         <div class="price">¥${x.p}<em> /件</em></div>
         <div><span class="pt-tag" style="color:${typeColor[x.t]||'var(--text-2)'}">${x.t}</span></div>
       </div>`).join('');
+    // 点击某行 → 选中该型号录入
+    priceBody.querySelectorAll('.pt-row').forEach(row=>{
+      row.addEventListener('click',()=>{
+        document.querySelectorAll('.pt-row').forEach(r=>r.style.background='');
+        row.style.background='var(--brand-soft)';
+        const idx=parseInt(row.dataset.idx);
+        curPiece=PRICES[idx];
+        document.getElementById('piece-input-box').style.display='block';
+        document.getElementById('piece-model-label').textContent=`已选：${curPiece.m}（单价 ¥${curPiece.p}/件）`;
+        document.getElementById('piece-qty').focus();
+      });
+    });
   }
   renderPrice();
   document.getElementById('price-filter').addEventListener('input',e=>renderPrice(e.target.value));
+
+  /* ============ 记录列表（localStorage 持久化） ============ */
+  let records=[];
+  try{ records=JSON.parse(localStorage.getItem('wage_records')||'[]'); }catch(e){ records=[]; }
+  const recList=document.getElementById('rec-list');
+  const recTotal=document.getElementById('rec-total');
+  function saveRecs(){ localStorage.setItem('wage_records',JSON.stringify(records)); }
+  function renderRecs(){
+    if(!records.length){
+      recList.innerHTML='<div class="rec-empty">还没有记录，先去上面记一笔吧</div>';
+      recTotal.textContent='¥0.00';
+      return;
+    }
+    const sum=records.reduce((s,r)=>s+r.amt,0);
+    recTotal.textContent='¥'+sum.toFixed(2);
+    recList.innerHTML=records.map((r,i)=>`
+      <div class="rec-item">
+        <div class="info">
+          <b>${r.title}</b>
+          <span>${r.sub}</span>
+        </div>
+        <span class="amt">¥${r.amt.toFixed(2)}</span>
+        <span class="del" data-i="${i}">删除</span>
+      </div>`).join('');
+    recList.querySelectorAll('.del').forEach(d=>{
+      d.addEventListener('click',()=>{
+        records.splice(parseInt(d.dataset.i),1);
+        saveRecs(); renderRecs();
+      });
+    });
+  }
+  renderRecs();
+
+  // 计时：记录
+  document.getElementById('btn-add-hour').addEventListener('click',()=>{
+    const h=parseFloat(hourInput.value);
+    if(!h||h<=0){ alert('请先输入工时数'); return; }
+    records.unshift({title:`计时 ${curRate}元/时`,sub:`${h} 小时`,amt:h*curRate});
+    saveRecs(); renderRecs();
+    hourInput.value=''; hourResult.textContent='¥0.00';
+  });
+
+  // 计件：记录
+  document.getElementById('btn-add-piece').addEventListener('click',()=>{
+    if(!curPiece){ alert('请先在下面表格里点选一个型号'); return; }
+    const q=parseFloat(document.getElementById('piece-qty').value);
+    const half=parseFloat(document.getElementById('piece-half').value)||0;
+    if(!q||q<=0){ alert('请输入合格数量'); return; }
+    // 半价数量按一半工价计
+    const amt=q*curPiece.p + half*curPiece.p*0.5;
+    records.unshift({title:curPiece.m,sub:`合格 ${q}`+(half?` · 半价 ${half}`:``),amt:amt});
+    saveRecs(); renderRecs();
+    document.getElementById('piece-qty').value='';
+    document.getElementById('piece-half').value='';
+  });
 </script>
 </body>
 </html>
