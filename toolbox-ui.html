@@ -524,6 +524,17 @@
   const priceBody=document.getElementById('price-body');
   const priceCount=document.getElementById('price-count');
   let curPiece=null;   // 当前选中的计件型号
+
+  // 格式化时间戳为「MM-DD HH:mm」（超过1年才显示年份）
+  function fmtTime(ts){
+    if(!ts) return '';
+    const d=new Date(ts), now=new Date();
+    const pad=n=>String(n).padStart(2,'0');
+    const md=`${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+    const hm=`${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    const sameYear=d.getFullYear()===now.getFullYear();
+    return (sameYear?'':d.getFullYear()+'-')+md+' '+hm;
+  }
   function renderPrice(filter=''){
     const f=filter.trim().toLowerCase();
     const list=PRICES.filter(x=>!f||x.m.toLowerCase().includes(f));
@@ -568,7 +579,7 @@
       <div class="rec-item">
         <div class="info">
           <b>${r.title}</b>
-          <span>${r.sub}</span>
+          <span>${fmtTime(r.ts)} · ${r.sub}</span>
         </div>
         <span class="amt">¥${r.amt.toFixed(2)}</span>
         <span class="del" data-i="${i}">删除</span>
@@ -586,7 +597,7 @@
   document.getElementById('btn-add-hour').addEventListener('click',()=>{
     const h=parseFloat(hourInput.value);
     if(!h||h<=0){ alert('请先输入工时数'); return; }
-    records.unshift({title:`计时 ${curRate}元/时`,sub:`${h} 小时`,amt:h*curRate});
+    records.unshift({title:`计时 ${curRate}元/时`,sub:`${h} 小时`,amt:h*curRate,ts:Date.now()});
     saveRecs(); renderRecs();
     hourInput.value=''; hourResult.textContent='¥0.00';
   });
@@ -599,7 +610,7 @@
     if(!q||q<=0){ alert('请输入合格数量'); return; }
     // 半价数量按一半工价计
     const amt=q*curPiece.p + half*curPiece.p*0.5;
-    records.unshift({title:curPiece.m,sub:`合格 ${q}`+(half?` · 半价 ${half}`:``),amt:amt});
+    records.unshift({title:curPiece.m,sub:`合格 ${q}`+(half?` · 半价 ${half}`:``),amt:amt,ts:Date.now()});
     saveRecs(); renderRecs();
     document.getElementById('piece-qty').value='';
     document.getElementById('piece-half').value='';
