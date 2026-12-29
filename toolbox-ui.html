@@ -212,6 +212,16 @@
   .me-row .mr-v{font-size:12px;color:var(--text-3)}
   .me-row:active .mr-t{color:var(--brand)}
   .me-row.danger .mr-t{color:#E74C3C}
+  /* 云端同步卡 */
+  .sync-card{margin:12px 20px 0;background:var(--card);border-radius:14px;padding:14px 16px}
+  .sync-card .sync-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;color:var(--text-2);padding:4px 0}
+  .sync-card .sync-row b{font-size:13px}
+  .sync-badge{font-size:11px;padding:3px 10px;border-radius:10px;font-weight:700}
+  .sync-badge.sync-pending{background:#FFF6E0;color:#E6A23C}
+  .sync-badge.sync-ok{background:#E8F6EE;color:#1FA65A}
+  .sync-badge.sync-err{background:#FDECEA;color:#E74C3C}
+  .sync-card .sync-id{font-family:ui-monospace,monospace;font-size:12px;background:var(--bg);padding:6px 8px;border-radius:8px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sync-card .sync-change{color:var(--brand);cursor:pointer;padding:4px 2px}
   /* toast */
   .toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%) translateY(8px);background:rgba(26,26,26,.9);color:#fff;font-size:12px;padding:9px 16px;border-radius:20px;opacity:0;transition:.2s;z-index:200;pointer-events:none;white-space:nowrap}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -417,16 +427,33 @@
     <div class="avatar">张</div>
     <div>
       <b>工人小张</b>
-      <span>车间计件 · 数据仅存本机</span>
+      <span id="me-role-line">车间计件 · 数据云端存储</span>
     </div>
   </div>
   <div class="me-stats" id="me-stats"></div>
+
+  <!-- 云端同步状态卡 -->
+  <div class="sync-card">
+    <div class="sync-row">
+      <b>云端同步</b>
+      <span class="sync-badge sync-pending" id="sync-badge">连接云端…</span>
+    </div>
+    <div class="sync-row">
+      <span>设备 ID（多设备填同一 ID 即可同步）</span>
+    </div>
+    <div class="sync-row">
+      <code class="sync-id" id="me-device-id">—</code>
+      <span class="sync-change" onclick="changeDevice()">切换</span>
+    </div>
+    <button class="btn-ghost" style="margin:10px 0 0" onclick="syncNow()">立即同步</button>
+  </div>
+
   <div class="me-list">
     <div class="me-row" onclick="goWage()"><span class="mr-i">薪</span><span class="mr-t">工资单 / 费率管理</span><span class="mr-v">›</span></div>
     <div class="me-row" onclick="exportAll()"><span class="mr-i">导</span><span class="mr-t">导出全部记录 CSV</span><span class="mr-v">›</span></div>
     <div class="me-row" onclick="resetRates()"><span class="mr-i">费</span><span class="mr-t">恢复默认费率</span><span class="mr-v" id="me-rate-count">2 档</span></div>
     <div class="me-row danger" onclick="clearAll()"><span class="mr-i">清</span><span class="mr-t">清空全部数据</span><span class="mr-v">不可恢复</span></div>
-    <div class="me-row"><span class="mr-i">版</span><span class="mr-t">版本</span><span class="mr-v">v0.2.0 原型</span></div>
+    <div class="me-row"><span class="mr-i">版</span><span class="mr-t">版本</span><span class="mr-v">v0.3.0 云端版</span></div>
   </div>
 </div>
 
@@ -464,6 +491,104 @@ function readJSON(key, def) {
 }
 function writeJSON(key, val) {
   try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+}
+
+/* ================= 云端存储层（mantledb.sh，匿名免 key） ================= */
+const CLOUD_BASE = 'https://mantledb.sh/v2/tbx-toolbox';
+const LS_DEV = 'tbx_device_id';
+const LS_PLAN_KEY = 'tbx_plan';
+
+/* 每台设备一个随机 deviceId，第一次自动生成，之后固定；用户可在「我的」页查看/换号 */
+let deviceId = readJSON(LS_DEV, null);
+if (!deviceId || typeof deviceId !== 'string') {
+  deviceId = 'dev-' + Math.random().toString(36).slice(2, 8) + Math.random().toString(36).slice(2, 6);
+  writeJSON(LS_DEV, deviceId);
+}
+function cloudUrl(kind) {
+  return CLOUD_BASE + '/' + deviceId + '/' + kind;
+}
+async function cloudFetch(kind, method, body) {
+  const opt = { method: method, headers: { 'Content-Type': 'application/json' } };
+  if (body !== undefined) opt.body = JSON.stringify(body);
+  const res = await fetch(cloudUrl(kind), opt);
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error('cloud ' + method + ' ' + kind + ' -> ' + res.status);
+  return res.json();
+}
+function cloudGet(kind) { return cloudFetch(kind, 'GET'); }
+function cloudPut(kind, val) { return cloudFetch(kind, 'POST', val); }  // mantledb 的写动词是 POST
+
+/* 数据分片：records / rates 都按设备存云端 */
+const Store = {
+  async loadAll() {
+    const [rec, rates] = await Promise.all([
+      cloudGet('records'),
+      cloudGet('rates')
+    ]);
+    return { records: rec, rates: rates };
+  },
+  saveRecords(list) { return cloudPut('records', list); },
+  saveRates(list) { return cloudPut('rates', list); }
+};
+
+/* 同步状态 */
+let syncState = {
+  lastSync: readJSON('tbx_last_sync', null),
+  online: 'pending',     // pending | ok | error
+  dirty: false,
+  pending: 0,
+  loaded: false
+};
+function syncMarkDirty() {
+  syncState.dirty = true;
+  syncState.pending++;
+  updateSyncBadge();
+}
+function syncMarkDone(ok) {
+  syncState.pending = Math.max(0, syncState.pending - 1);
+  syncState.dirty = syncState.pending > 0;
+  if (ok) {
+    syncState.online = 'ok';
+    syncState.lastSync = Date.now();
+    writeJSON('tbx_last_sync', syncState.lastSync);
+  } else {
+    syncState.online = 'error';
+  }
+  updateSyncBadge();
+}
+function updateSyncBadge() {
+  const el = $('sync-badge');
+  if (!el) return;
+  let txt, cls;
+  if (syncState.online === 'pending') { txt = '同步中…'; cls = 'sync-pending'; }
+  else if (syncState.dirty) { txt = '待同步'; cls = 'sync-pending'; }
+  else if (syncState.online === 'error') { txt = '同步失败 · 已存本地'; cls = 'sync-err'; }
+  else {
+    if (!syncState.loaded) { txt = '连接云端…'; cls = 'sync-pending'; }
+    else if (!syncState.lastSync) { txt = '未同步'; cls = 'sync-pending'; }
+    else {
+      const d = new Date(syncState.lastSync);
+      txt = '已同步 · ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+      cls = 'sync-ok';
+    }
+  }
+  el.textContent = txt;
+  el.className = 'sync-badge ' + cls;
+}
+
+/* 把内存里的 records 推上云（防抖） */
+let saveTimer = null;
+function debouncedSaveRecords() {
+  syncMarkDirty();
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => {
+    try {
+      await Store.saveRecords(records);
+      syncMarkDone(true);
+    } catch (e) {
+      syncMarkDone(false);
+    }
+  }, 400);
 }
 
 /* ================= 页面 / Tab 切换 ================= */
@@ -576,7 +701,6 @@ const PRICES = [
 const typeColor = { "正常": "#666", "退镀": "#E6A23C", "返修": "#F56C6C", "点工": "#3A7BF5", "差价": "#1FA65A" };
 
 /* ================= 工资单：状态 ================= */
-const LS = { rec: 'wage_records', rates: 'wage_rates' };
 const now = new Date();
 let viewMonth = { y: now.getFullYear(), m: now.getMonth() };
 
@@ -599,15 +723,26 @@ function normRec(r) {
   return out;
 }
 
-let records = readJSON(LS.rec, []).map(normRec);
-function saveRecs() { writeJSON(LS.rec, records); }
+/* 启动时用本地缓存兜底，云端数据再覆盖上来 */
+let records = readJSON('wage_records_local', []).map(normRec);
+function saveRecs() {
+  writeJSON('wage_records_local', records);  // 本地兜底缓存
+  debouncedSaveRecords();                    // 云端主存（防抖）
+}
 
-/* 费率档位 */
-let rates = readJSON(LS.rates, null);
+/* 费率档位：本地兜底 + 云端主存 */
+let rates = readJSON('wage_rates_local', null);
 if (!Array.isArray(rates) || !rates.length) {
   rates = [{ name: '标准计时', rate: 37.5 }, { name: '普通计时', rate: 35 }];
 }
 let rateIdx = 0;
+function saveRates() {
+  writeJSON('wage_rates_local', rates);
+  syncMarkDirty();
+  Store.saveRates(rates)
+    .then(() => syncMarkDone(true))
+    .catch(() => syncMarkDone(false));
+}
 
 /* ================= 月份与汇总 ================= */
 function shiftMonth(d) {
@@ -789,7 +924,7 @@ function saveRate() {
     rates.push({ name: name, rate: val });
     rateIdx = rates.length - 1;
   }
-  writeJSON(LS.rates, rates);
+  saveRates();
   closeRateForm();
   renderRates();
   calcHour();
@@ -800,7 +935,7 @@ function delRate(i) {
   if (!confirm('删除费率档位「' + rates[i].name + '」？')) return;
   rates.splice(i, 1);
   if (rateIdx >= rates.length) rateIdx = rates.length - 1;
-  writeJSON(LS.rates, rates);
+  saveRates();
   renderRates();
   calcHour();
   toast('已删除档位');
@@ -1102,15 +1237,14 @@ function renderFind() {
 }
 
 /* ================= 会员页 ================= */
-const LS_PLAN = 'tbx_plan';
 const PLANS = [
   { id: 'free', name: '免费版', price: '¥0', unit: '', desc: '本地记账足够用',
-    rights: [['计时 / 计件记账', 1], ['73 个型号单价表', 1], ['月度汇总与 CSV 导出', 1], ['多设备同步', 0], ['自定义工价表', 0]] },
+    rights: [['计时 / 计件记账', 1], ['73 个型号单价表', 1], ['月度汇总与 CSV 导出', 1], ['云端同步', 0], ['多设备同步', 0], ['自定义工价表', 0]] },
   { id: 'pro', name: '专业版', price: '¥9', unit: '/ 月', desc: '工价表自定义 + 云同步',
-    rights: [['计时 / 计件记账', 1], ['73 个型号单价表', 1], ['月度汇总与 CSV 导出', 1], ['多设备同步', 1], ['自定义工价表', 1]] }
+    rights: [['计时 / 计件记账', 1], ['73 个型号单价表', 1], ['月度汇总与 CSV 导出', 1], ['云端同步', 1], ['多设备同步', 1], ['自定义工价表', 1]] }
 ];
 function getPlan() {
-  return localStorage.getItem(LS_PLAN) === 'pro' ? 'pro' : 'free';
+  return localStorage.getItem(LS_PLAN_KEY) === 'pro' ? 'pro' : 'free';
 }
 function renderVip() {
   const cur = getPlan();
@@ -1138,7 +1272,7 @@ function renderVip() {
   ).join('');
 }
 function setPlan(id) {
-  localStorage.setItem(LS_PLAN, id);
+  localStorage.setItem(LS_PLAN_KEY, id);
   renderVip();
   toast(id === 'pro' ? '已切换到专业版（演示）' : '已切换回免费版');
 }
@@ -1159,6 +1293,15 @@ function renderMe() {
     '<div><b>' + money(prev) + '</b><span>上月工资</span></div>' +
     '<div><b>' + money(all) + '</b><span>累计收入</span></div>';
   $('me-rate-count').textContent = rates.length + ' 档';
+  $('me-device-id').textContent = deviceId;
+  updateSyncBadge();
+}
+function syncNow() {
+  syncState.online = 'pending';
+  updateSyncBadge();
+  Promise.all([Store.saveRecords(records), Store.saveRates(rates)])
+    .then(() => bootCloud())
+    .catch(() => syncMarkDone(false));
 }
 function goWage() {
   openPage('wage', '工资单');
@@ -1171,7 +1314,7 @@ function resetRates() {
   if (!confirm('恢复默认费率档位（37.5 / 35 元每小时）？已保存的自定义档位会被清除。')) return;
   rates = [{ name: '标准计时', rate: 37.5 }, { name: '普通计时', rate: 35 }];
   rateIdx = 0;
-  writeJSON(LS.rates, rates);
+  saveRates();
   renderRates();
   calcHour();
   renderMe();
@@ -1179,12 +1322,12 @@ function resetRates() {
 }
 function clearAll() {
   if (!records.length && !rates.length) { toast('没有数据可清空'); return; }
-  if (!confirm('清空全部记录并恢复默认费率？此操作不可恢复。')) return;
+  if (!confirm('清空全部记录并恢复默认费率（含云端）？此操作不可恢复。')) return;
   records = [];
   saveRecs();
   rates = [{ name: '标准计时', rate: 37.5 }, { name: '普通计时', rate: 35 }];
   rateIdx = 0;
-  writeJSON(LS.rates, rates);
+  saveRates();
   renderRates();
   renderMonth();
   renderMe();
@@ -1192,11 +1335,57 @@ function clearAll() {
   toast('已清空全部数据');
 }
 
+/* 切换 deviceId（多设备之间用同一个 id 取数据） */
+function changeDevice() {
+  const id = (prompt('输入设备 ID（同账号多设备填同一个 ID 即可取到同一组云端数据）：', deviceId) || '').trim();
+  if (!id) return;
+  if (!/^[A-Za-z0-9_-]{4,32}$/.test(id)) { toast('ID 需为 4-32 位字母/数字/横线'); return; }
+  if (id === deviceId) return;
+  deviceId = id;
+  writeJSON(LS_DEV, deviceId);
+  toast('已切换设备 ID，正在拉取云端…');
+  bootCloud();
+}
+
+/* 启动时从云端拉数据 */
+async function bootCloud() {
+  syncState.online = 'pending';
+  updateSyncBadge();
+  try {
+    const { records: rec, rates: rt } = await Store.loadAll();
+    if (Array.isArray(rec)) {
+      /* 合并：云端优先，但保留本地有而云端没有的新记录（按 id） */
+      const cloudIds = new Set(rec.map((r) => r.id));
+      const localOnly = records.filter((r) => !cloudIds.has(r.id));
+      records = rec.map(normRec).concat(localOnly);
+      writeJSON('wage_records_local', records);
+      if (localOnly.length) {
+        /* 本地多了就顺手推上去 */
+        debouncedSaveRecords();
+      }
+    }
+    if (Array.isArray(rt) && rt.length) {
+      rates = rt;
+      writeJSON('wage_rates_local', rates);
+    }
+    syncState.loaded = true;
+    syncState.online = 'ok';
+    updateSyncBadge();
+    renderRates();
+    renderMonth();
+    renderMe();
+  } catch (e) {
+    syncState.online = 'error';
+    updateSyncBadge();
+  }
+}
+
 /* ================= 初始化 ================= */
 renderRates();
 renderPrice('');
 renderMonth();
 renderMe();
+bootCloud();
 </script>
 </body>
 </html>
