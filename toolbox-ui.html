@@ -151,8 +151,67 @@
   .rec-item .amt{font-size:14px;font-weight:800;color:var(--brand);flex-shrink:0}
   .rec-item .del{color:var(--text-3);font-size:12px;cursor:pointer;padding:4px 0 4px 6px;flex-shrink:0}
   .rec-empty{text-align:center;color:var(--text-3);font-size:12px;padding:24px 0}
-  /* 发现/会员/我的占位 */
-  .placeholder{margin:20px;background:var(--card);border-radius:16px;padding:30px 20px;text-align:center;color:var(--text-3);font-size:13px;line-height:1.8}
+  /* ===== 首页搜索 ===== */
+  .search input{flex:1;border:none;outline:none;font-size:13px;background:transparent;color:var(--ink);min-width:0}
+  .search input::placeholder{color:var(--text-3)}
+  .search .clr{display:none;font-size:15px;color:var(--text-3);cursor:pointer;padding:0 2px}
+  .search .clr.show{display:block}
+  .search-results{margin:-4px 20px 0;background:var(--card);border-radius:12px;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.08);display:none}
+  .search-results.show{display:block}
+  .sr-item{display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line);cursor:pointer;font-size:13px}
+  .sr-item:last-child{border-bottom:none}
+  .sr-item:active{background:var(--brand-soft)}
+  .sr-item .sico{width:26px;height:26px;border-radius:8px;color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .sr-item .sname{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sr-item .scat{font-size:11px;color:var(--text-3);flex-shrink:0}
+  .sr-empty{padding:16px;text-align:center;font-size:12px;color:var(--text-3)}
+  /* ===== 发现页 ===== */
+  .sec-title{font-size:13px;font-weight:800;margin:18px 20px 8px;color:var(--ink)}
+  .feed{margin:0 20px;background:var(--card);border-radius:14px;padding:2px 14px}
+  .feed-item{padding:12px 0;border-bottom:1px solid var(--line)}
+  .feed-item:last-child{border-bottom:none}
+  .feed-item b{font-size:13px;display:block}
+  .feed-item em{font-size:10px;color:var(--brand);font-style:normal;float:right;margin-left:8px}
+  .feed-item span{font-size:11px;color:var(--text-3);display:block;margin-top:4px;line-height:1.5}
+  .quick{display:flex;flex-wrap:wrap;gap:8px;margin:0 20px}
+  .quick .q{font-size:12px;padding:9px 14px;border-radius:10px;background:var(--card);color:var(--text-2);cursor:pointer}
+  .quick .q:active{background:var(--brand-soft)}
+  /* ===== 会员页 ===== */
+  .vip-hero{margin:16px 20px 0;background:linear-gradient(135deg,#2B2B33,#4A4A57);border-radius:16px;padding:18px;color:#fff}
+  .vip-hero .vh-t{font-size:11px;opacity:.7}
+  .vip-hero b{font-size:20px;display:block;margin-top:6px}
+  .vip-hero span{font-size:11px;opacity:.75;display:block;margin-top:6px;line-height:1.6}
+  .plans{display:flex;gap:10px;margin:14px 20px 0}
+  .plan{flex:1;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px;cursor:pointer}
+  .plan.on{border-color:var(--brand);background:var(--brand-soft)}
+  .plan .p-t{font-size:12px;color:var(--text-3)}
+  .plan .p-p{font-size:20px;font-weight:900;margin-top:6px}
+  .plan .p-p em{font-size:11px;font-weight:400;font-style:normal;color:var(--text-3)}
+  .plan ul{margin-top:10px;padding-left:14px;font-size:11px;color:var(--text-2);line-height:1.9}
+  .rights{margin:14px 20px 0;background:var(--card);border-radius:14px;padding:2px 14px}
+  .rights .ri{display:flex;align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid var(--line);font-size:12px;color:var(--text-2)}
+  .rights .ri:last-child{border-bottom:none}
+  .rights .ri em{font-style:normal;color:#1FA65A;font-size:11px;margin-left:auto}
+  .rights .ri em.off{color:var(--text-3)}
+  /* ===== 我的页 ===== */
+  .me-card{margin:16px 20px 0;background:linear-gradient(135deg,#FF5000,#FF7A3D);border-radius:16px;padding:18px;color:#fff;display:flex;align-items:center;gap:14px}
+  .me-card .avatar{width:48px;height:48px;border-radius:14px;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;flex-shrink:0}
+  .me-card b{font-size:16px;display:block}
+  .me-card span{font-size:11px;opacity:.85;display:block;margin-top:4px}
+  .me-stats{display:flex;margin:12px 20px 0;background:var(--card);border-radius:14px;padding:14px 0}
+  .me-stats div{flex:1;text-align:center;position:relative}
+  .me-stats div+div::before{content:"";position:absolute;left:0;top:2px;bottom:2px;width:1px;background:var(--line)}
+  .me-stats b{font-size:16px;font-weight:900;display:block}
+  .me-stats b.hl{color:var(--brand)}
+  .me-stats span{font-size:11px;color:var(--text-3);display:block;margin-top:4px}
+  .me-list{margin:14px 20px 0;background:var(--card);border-radius:14px;padding:0 14px}
+  .me-row{display:flex;align-items:center;gap:10px;padding:14px 0;border-bottom:1px solid var(--line);font-size:13px;cursor:pointer}
+  .me-row:last-child{border-bottom:none;cursor:default}
+  .me-row .mr-i{width:22px;text-align:center;color:var(--text-3);font-size:14px}
+  .me-row .mr-t{flex:1}
+  .me-row .mr-v{font-size:12px;color:var(--text-3)}
+  .me-row:active .mr-t{color:var(--brand)}
+  .me-row.danger .mr-t{color:#E74C3C}
   /* toast */
   .toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%) translateY(8px);background:rgba(26,26,26,.9);color:#fff;font-size:12px;padding:9px 16px;border-radius:20px;opacity:0;transition:.2s;z-index:200;pointer-events:none;white-space:nowrap}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -176,8 +235,10 @@
 <div class="page active" id="page-home">
   <div class="search">
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-    搜索工具 / 分类
+    <input type="text" id="home-search" placeholder="搜索工具 / 分类" oninput="onSearch(this.value)">
+    <span class="clr" id="search-clr" onclick="clearSearch()">×</span>
   </div>
+  <div class="search-results" id="search-results"></div>
 
   <!-- 淘宝工具箱 -->
   <div class="cat-card" onclick="openPage('taobao','淘宝工具箱')">
@@ -214,18 +275,23 @@
 <!-- ================= 淘宝工具箱内页 ================= -->
 <div class="page" id="page-taobao">
   <div class="chips">
-    <div class="chip on">全部</div><div class="chip">运营</div><div class="chip">数据分析</div><div class="chip">内容创作</div><div class="chip">客服管理</div>
+    <div class="chip on" onclick="filterTools('全部',this)">全部</div>
+    <div class="chip" onclick="filterTools('运营',this)">运营</div>
+    <div class="chip" onclick="filterTools('数据分析',this)">数据分析</div>
+    <div class="chip" onclick="filterTools('内容创作',this)">内容创作</div>
+    <div class="chip" onclick="filterTools('客服管理',this)">客服管理</div>
   </div>
-  <div class="grid">
-    <div class="g"><div class="ico" style="background:#FF5000">排</div><span>查排名</span></div>
-    <div class="g"><div class="ico" style="background:#3A7BF5">词</div><span>关键词挖掘</span></div>
-    <div class="g"><div class="ico" style="background:#9B59B6">采</div><span>宝贝采集</span></div>
-    <div class="g"><div class="ico" style="background:#1FA65A">题</div><span>标题优化</span></div>
-    <div class="g"><div class="ico" style="background:#E67E22">差</div><span>差评监测</span></div>
-    <div class="g"><div class="ico" style="background:#E74C3C">竞</div><span>竞品分析</span></div>
-    <div class="g"><div class="ico" style="background:#16A085">流</div><span>流量分析</span></div>
-    <div class="g"><div class="ico" style="background:#34495E">详</div><span>详情生成</span></div>
+  <div class="grid" id="tool-grid">
+    <div class="g" data-cat="运营" onclick="toolTap('查排名')"><div class="ico" style="background:#FF5000">排</div><span>查排名</span></div>
+    <div class="g" data-cat="数据分析" onclick="toolTap('关键词挖掘')"><div class="ico" style="background:#3A7BF5">词</div><span>关键词挖掘</span></div>
+    <div class="g" data-cat="内容创作" onclick="toolTap('宝贝采集')"><div class="ico" style="background:#9B59B6">采</div><span>宝贝采集</span></div>
+    <div class="g" data-cat="运营" onclick="toolTap('标题优化')"><div class="ico" style="background:#1FA65A">题</div><span>标题优化</span></div>
+    <div class="g" data-cat="客服管理" onclick="toolTap('差评监测')"><div class="ico" style="background:#E67E22">差</div><span>差评监测</span></div>
+    <div class="g" data-cat="数据分析" onclick="toolTap('竞品分析')"><div class="ico" style="background:#E74C3C">竞</div><span>竞品分析</span></div>
+    <div class="g" data-cat="数据分析" onclick="toolTap('流量分析')"><div class="ico" style="background:#16A085">流</div><span>流量分析</span></div>
+    <div class="g" data-cat="内容创作" onclick="toolTap('详情生成')"><div class="ico" style="background:#34495E">详</div><span>详情生成</span></div>
   </div>
+  <div class="cat-more" id="tool-empty" style="display:none">该分类暂无工具</div>
 </div>
 
 <!-- ================= 工资单内页 ================= -->
@@ -331,15 +397,37 @@
   </div>
 </div>
 
-<!-- ================= 发现/会员/我的 ================= -->
+<!-- ================= 发现 ================= -->
 <div class="page" id="page-find">
-  <div class="placeholder">发现页<br>运营干货 · 榜单更新（UI 占位）</div>
+  <div id="find-body"></div>
 </div>
+
+<!-- ================= 会员 ================= -->
 <div class="page" id="page-vip">
-  <div class="placeholder">会员页<br>套餐 · 权益（UI 占位）</div>
+  <div class="vip-hero" id="vip-hero"></div>
+  <div class="plans" id="vip-plans"></div>
+  <div class="sec-title">权益对比</div>
+  <div class="rights" id="vip-rights"></div>
+  <p style="font-size:11px;color:var(--text-3);margin:12px 20px 0;line-height:1.6">原型演示，未接入支付；切换套餐只改变本机状态。</p>
 </div>
+
+<!-- ================= 我的 ================= -->
 <div class="page" id="page-me">
-  <div class="placeholder">我的页<br>用户信息 · 设置（UI 占位）</div>
+  <div class="me-card">
+    <div class="avatar">张</div>
+    <div>
+      <b>工人小张</b>
+      <span>车间计件 · 数据仅存本机</span>
+    </div>
+  </div>
+  <div class="me-stats" id="me-stats"></div>
+  <div class="me-list">
+    <div class="me-row" onclick="goWage()"><span class="mr-i">薪</span><span class="mr-t">工资单 / 费率管理</span><span class="mr-v">›</span></div>
+    <div class="me-row" onclick="exportAll()"><span class="mr-i">导</span><span class="mr-t">导出全部记录 CSV</span><span class="mr-v">›</span></div>
+    <div class="me-row" onclick="resetRates()"><span class="mr-i">费</span><span class="mr-t">恢复默认费率</span><span class="mr-v" id="me-rate-count">2 档</span></div>
+    <div class="me-row danger" onclick="clearAll()"><span class="mr-i">清</span><span class="mr-t">清空全部数据</span><span class="mr-v">不可恢复</span></div>
+    <div class="me-row"><span class="mr-i">版</span><span class="mr-t">版本</span><span class="mr-v">v0.2.0 原型</span></div>
+  </div>
 </div>
 
 <!-- 底部tab -->
@@ -388,6 +476,9 @@ function switchTab(p, el) {
   $('page-' + p).classList.add('active');
   $('topbar').style.display = (p === 'home') ? 'block' : 'none';
   $('pageHead').style.display = 'none';
+  if (p === 'find') renderFind();
+  if (p === 'vip') renderVip();
+  if (p === 'me') renderMe();
   window.scrollTo(0, 0);
 }
 function openPage(id, title) {
@@ -819,9 +910,7 @@ function addPiece() {
 }
 
 /* ================= 导出 / 清空 ================= */
-function exportCSV() {
-  const rs = monthRecs().slice().sort((a, b) => a.ts - b.ts);
-  if (!rs.length) { toast('本月没有可导出的记录'); return; }
+function buildCSV(rs) {
   const head = ['日期', '时间', '类型', '项目', '数量', '单价', '金额'];
   const rows = rs.map((r) => {
     const d = new Date(r.ts);
@@ -835,17 +924,31 @@ function exportCSV() {
       (r.amt || 0).toFixed(2)
     ];
   });
-  const csv = '\ufeff' + [head].concat(rows)
+  return '\ufeff' + [head].concat(rows)
     .map((line) => line.map((c) => '"' + String(c).replace(/"/g, '""') + '"').join(','))
     .join('\r\n');
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+}
+function download(filename, text) {
+  const blob = new Blob([text], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = '工资单_' + viewMonth.y + '-' + pad2(viewMonth.m + 1) + '.csv';
+  a.download = filename;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
   setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+}
+function exportCSV() {
+  const rs = monthRecs().slice().sort((a, b) => a.ts - b.ts);
+  if (!rs.length) { toast('本月没有可导出的记录'); return; }
+  download('工资单_' + viewMonth.y + '-' + pad2(viewMonth.m + 1) + '.csv', buildCSV(rs));
+  toast('已导出 ' + rs.length + ' 条记录');
+}
+function exportAll() {
+  const rs = records.slice().sort((a, b) => a.ts - b.ts);
+  if (!rs.length) { toast('还没有任何记录'); return; }
+  const d = new Date();
+  download('工资单_全部_' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '.csv', buildCSV(rs));
   toast('已导出 ' + rs.length + ' 条记录');
 }
 function clearMonth() {
@@ -869,10 +972,231 @@ function switchWage(which, el) {
   $('panel-' + which).classList.add('active');
 }
 
+/* ================= 工具索引 / 首页搜索 ================= */
+const TOOLS = [
+  { n: '查排名', i: '排', c: '#FF5000', cat: '淘宝 · 运营', page: 'taobao' },
+  { n: '关键词挖掘', i: '词', c: '#3A7BF5', cat: '淘宝 · 数据分析', page: 'taobao' },
+  { n: '宝贝采集', i: '采', c: '#9B59B6', cat: '淘宝 · 内容创作', page: 'taobao' },
+  { n: '标题优化', i: '题', c: '#1FA65A', cat: '淘宝 · 运营', page: 'taobao' },
+  { n: '差评监测', i: '差', c: '#E67E22', cat: '淘宝 · 客服管理', page: 'taobao' },
+  { n: '竞品分析', i: '竞', c: '#E74C3C', cat: '淘宝 · 数据分析', page: 'taobao' },
+  { n: '流量分析', i: '流', c: '#16A085', cat: '淘宝 · 数据分析', page: 'taobao' },
+  { n: '详情生成', i: '详', c: '#34495E', cat: '淘宝 · 内容创作', page: 'taobao' },
+  { n: '计时结算', i: '时', c: '#1FA65A', cat: '工资单', page: 'wage', panel: 'hour' },
+  { n: '计件结算', i: '件', c: '#3A7BF5', cat: '工资单', page: 'wage', panel: 'piece' },
+  { n: '工资汇总 / 导出', i: '薪', c: '#FF5000', cat: '工资单', page: 'wage', panel: 'hour' }
+];
+
+function onSearch(q) {
+  const box = $('search-results');
+  const kw = (q || '').trim().toLowerCase();
+  $('search-clr').classList.toggle('show', !!kw);
+  if (!kw) { box.classList.remove('show'); box.innerHTML = ''; return; }
+
+  const hits = TOOLS.filter((t) => t.n.toLowerCase().includes(kw) || t.cat.toLowerCase().includes(kw));
+  box.innerHTML = hits.length
+    ? hits.map((t) =>
+        '<div class="sr-item" data-page="' + t.page + '" data-panel="' + (t.panel || '') + '">' +
+          '<span class="sico" style="background:' + t.c + '">' + t.i + '</span>' +
+          '<span class="sname">' + esc(t.n) + '</span>' +
+          '<span class="scat">' + esc(t.cat) + '</span>' +
+        '</div>'
+      ).join('')
+    : '<div class="sr-empty">没有找到「' + esc(q.trim()) + '」相关工具</div>';
+  box.classList.add('show');
+
+  box.querySelectorAll('.sr-item').forEach((it) => {
+    it.addEventListener('click', () => {
+      openTool(it.dataset.page, it.dataset.panel);
+    });
+  });
+}
+function clearSearch() {
+  $('home-search').value = '';
+  $('search-clr').classList.remove('show');
+  $('search-results').classList.remove('show');
+  $('search-results').innerHTML = '';
+}
+function openTool(page, panel) {
+  clearSearch();
+  if (page === 'taobao') {
+    openPage('taobao', '淘宝工具箱');
+  } else {
+    openPage('wage', '工资单');
+    const tabs = document.querySelectorAll('.wage-tabs .wt');
+    switchWage(panel === 'piece' ? 'piece' : 'hour', panel === 'piece' ? tabs[1] : tabs[0]);
+  }
+}
+function toolTap(name) {
+  toast(name + '：原型暂未接入');
+}
+function filterTools(cat, el) {
+  el.parentNode.querySelectorAll('.chip').forEach((c) => c.classList.remove('on'));
+  el.classList.add('on');
+  let shown = 0;
+  document.querySelectorAll('#tool-grid .g').forEach((g) => {
+    const hit = (cat === '全部' || g.dataset.cat === cat);
+    g.style.display = hit ? '' : 'none';
+    if (hit) shown++;
+  });
+  $('tool-empty').style.display = shown ? 'none' : 'block';
+}
+
+/* ================= 发现页 ================= */
+function inMonth(ts, y, m) {
+  const d = new Date(ts || 0);
+  return d.getFullYear() === y && d.getMonth() === m;
+}
+function renderFind() {
+  const d = new Date();
+  const cur = records.filter((r) => inMonth(r.ts, d.getFullYear(), d.getMonth()));
+  const total = cur.reduce((s, r) => s + (r.amt || 0), 0);
+  const qty = cur.filter((r) => r.type === 'piece').reduce((s, r) => s + (r.qty || 0) + (r.half || 0), 0);
+
+  const map = {};
+  cur.filter((r) => r.type === 'piece').forEach((r) => {
+    const k = r.model || r.title || '未命名';
+    if (!map[k]) map[k] = { q: 0, a: 0 };
+    map[k].q += (r.qty || 0) + (r.half || 0);
+    map[k].a += (r.amt || 0);
+  });
+  const top = Object.keys(map).map((k) => [k, map[k]]).sort((a, b) => b[1].a - a[1].a).slice(0, 3);
+  const recent = records.slice().sort((a, b) => b.ts - a.ts).slice(0, 3);
+
+  let html = '<div class="sec-title">本月概览</div>' +
+    '<div class="sum-wrap" style="margin:0 20px">' +
+      '<div class="sum-top"><span class="lbl">' + (d.getMonth() + 1) + '月已记录</span><b>' + money(total) + '</b></div>' +
+      '<div class="sum-sub">' +
+        '<div><span>记录条数</span><b>' + cur.length + '</b></div>' +
+        '<div><span>计件数量</span><b>' + (Math.round(qty * 100) / 100) + '</b></div>' +
+        '<div><span>日均</span><b>' + money(total / (d.getDate() || 1)) + '</b></div>' +
+      '</div>' +
+    '</div>';
+
+  html += '<div class="sec-title">计件 TOP 型号</div><div class="feed">' +
+    (top.length
+      ? top.map((it) => '<div class="feed-item"><b>' + esc(it[0]) + '</b><span>' + (Math.round(it[1].q * 100) / 100) + ' 件 · ' + money(it[1].a) + '</span></div>').join('')
+      : '<div class="feed-item"><b>暂无计件记录</b><span>去工资单记一笔，这里会自动汇总</span></div>') +
+    '</div>';
+
+  html += '<div class="sec-title">最近记录</div><div class="feed">' +
+    (recent.length
+      ? recent.map((r) => '<div class="feed-item"><b>' + esc(r.title) + '</b><span>' + (new Date(r.ts).getMonth() + 1) + '月' + new Date(r.ts).getDate() + '日 ' + timeStr(r.ts) + ' · ' + money(r.amt) + '</span></div>').join('')
+      : '<div class="feed-item"><b>还没有记录</b><span>计时 / 计件记账后显示在这里</span></div>') +
+    '</div>';
+
+  html += '<div class="sec-title">快捷入口</div><div class="quick">' +
+    '<div class="q" onclick="openTool(\'wage\',\'hour\')">计时记账</div>' +
+    '<div class="q" onclick="openTool(\'wage\',\'piece\')">计件记账</div>' +
+    '<div class="q" onclick="openTool(\'wage\',\'hour\')">月度汇总</div>' +
+    '<div class="q" onclick="switchTabBy(\'me\')">数据导出</div>' +
+    '</div>';
+
+  html += '<div class="sec-title">工具动态</div><div class="feed">' +
+    '<div class="feed-item"><b>工资单支持自定义费率<em>本次</em></b><span>计时档位可自行增删改，改完立即生效</span></div>' +
+    '<div class="feed-item"><b>月度汇总与 CSV 导出<em>本次</em></b><span>按月份查看收入、件数与每日小计，一键导出表格</span></div>' +
+    '<div class="feed-item"><b>计件单价表 73 个型号</b><span>已按名称去重，支持型号搜索与半价数量计算</span></div>' +
+    '</div>';
+
+  $('find-body').innerHTML = html;
+}
+
+/* ================= 会员页 ================= */
+const LS_PLAN = 'tbx_plan';
+const PLANS = [
+  { id: 'free', name: '免费版', price: '¥0', unit: '', desc: '本地记账足够用',
+    rights: [['计时 / 计件记账', 1], ['73 个型号单价表', 1], ['月度汇总与 CSV 导出', 1], ['多设备同步', 0], ['自定义工价表', 0]] },
+  { id: 'pro', name: '专业版', price: '¥9', unit: '/ 月', desc: '工价表自定义 + 云同步',
+    rights: [['计时 / 计件记账', 1], ['73 个型号单价表', 1], ['月度汇总与 CSV 导出', 1], ['多设备同步', 1], ['自定义工价表', 1]] }
+];
+function getPlan() {
+  return localStorage.getItem(LS_PLAN) === 'pro' ? 'pro' : 'free';
+}
+function renderVip() {
+  const cur = getPlan();
+  const p = PLANS.filter((x) => x.id === cur)[0];
+  $('vip-hero').innerHTML =
+    '<div class="vh-t">当前方案</div><b>' + p.name + '</b>' +
+    '<span>' + (cur === 'pro' ? '已解锁全部权益（原型演示，未扣费）' : '升级专业版可自定义工价表并跨设备同步') + '</span>';
+
+  $('vip-plans').innerHTML = PLANS.map((x) =>
+    '<div class="plan' + (x.id === cur ? ' on' : '') + '" data-plan="' + x.id + '">' +
+      '<div class="p-t">' + x.name + '</div>' +
+      '<div class="p-p">' + x.price + ' <em>' + x.unit + '</em></div>' +
+      '<ul>' + x.rights.slice(0, 3).map((r) => '<li>' + r[0] + '</li>').join('') + '</ul>' +
+    '</div>'
+  ).join('');
+  $('vip-plans').querySelectorAll('.plan').forEach((el) => {
+    el.addEventListener('click', () => setPlan(el.dataset.plan));
+  });
+
+  const rights = {};
+  PLANS.forEach((x) => x.rights.forEach((r) => { rights[r[0]] = rights[r[0]] || {}; rights[r[0]][x.id] = r[1]; }));
+  $('vip-rights').innerHTML = Object.keys(rights).map((k) =>
+    '<div class="ri"><span>' + k + '</span><em class="' + (rights[k][cur] ? '' : 'off') + '">' +
+      (rights[k][cur] ? '已开通' : '未开通') + '</em></div>'
+  ).join('');
+}
+function setPlan(id) {
+  localStorage.setItem(LS_PLAN, id);
+  renderVip();
+  toast(id === 'pro' ? '已切换到专业版（演示）' : '已切换回免费版');
+}
+
+/* ================= 我的页 ================= */
+function monthSum(y, m) {
+  return records.filter((r) => inMonth(r.ts, y, m)).reduce((s, r) => s + (r.amt || 0), 0);
+}
+function renderMe() {
+  const d = new Date();
+  const cur = monthSum(d.getFullYear(), d.getMonth());
+  const prevDate = new Date(d.getFullYear(), d.getMonth() - 1, 1);
+  const prev = monthSum(prevDate.getFullYear(), prevDate.getMonth());
+  const all = records.reduce((s, r) => s + (r.amt || 0), 0);
+
+  $('me-stats').innerHTML =
+    '<div><b class="hl">' + money(cur) + '</b><span>本月工资</span></div>' +
+    '<div><b>' + money(prev) + '</b><span>上月工资</span></div>' +
+    '<div><b>' + money(all) + '</b><span>累计收入</span></div>';
+  $('me-rate-count').textContent = rates.length + ' 档';
+}
+function goWage() {
+  openPage('wage', '工资单');
+}
+function switchTabBy(p) {
+  const el = document.querySelector('.tabbar .t[data-p="' + p + '"]');
+  switchTab(p, el);
+}
+function resetRates() {
+  if (!confirm('恢复默认费率档位（37.5 / 35 元每小时）？已保存的自定义档位会被清除。')) return;
+  rates = [{ name: '标准计时', rate: 37.5 }, { name: '普通计时', rate: 35 }];
+  rateIdx = 0;
+  writeJSON(LS.rates, rates);
+  renderRates();
+  calcHour();
+  renderMe();
+  toast('已恢复默认费率');
+}
+function clearAll() {
+  if (!records.length && !rates.length) { toast('没有数据可清空'); return; }
+  if (!confirm('清空全部记录并恢复默认费率？此操作不可恢复。')) return;
+  records = [];
+  saveRecs();
+  rates = [{ name: '标准计时', rate: 37.5 }, { name: '普通计时', rate: 35 }];
+  rateIdx = 0;
+  writeJSON(LS.rates, rates);
+  renderRates();
+  renderMonth();
+  renderMe();
+  clearSearch();
+  toast('已清空全部数据');
+}
+
 /* ================= 初始化 ================= */
 renderRates();
 renderPrice('');
 renderMonth();
+renderMe();
 </script>
 </body>
 </html>
