@@ -128,7 +128,7 @@
   .pt-head{color:var(--text-3);font-size:11px;background:var(--bg)}
   .pt-row:last-child{border-bottom:none}
   .pt-row .model{flex:1;overflow:hidden;text-overflow:ellipsis}
-  .pt-row .price{font-weight:800;min-width:60px;text-align:right}
+  .pt-row .price{font-weight:800;min-width:64px;text-align:right;color:#FF5000;font-size:14px}
   .pt-row .price em{font-size:10px;font-weight:400;color:var(--text-3);font-style:normal}
   .pt-row{cursor:pointer}
   .pt-row:active{background:var(--brand-soft)}
@@ -363,7 +363,7 @@
   <div class="wage-panel" id="panel-piece">
     <div class="price-search">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-      <input type="text" id="price-filter" placeholder="搜索型号，如：7089 / 皂液器" oninput="renderPrice(this.value)">
+      <input type="text" id="price-filter" placeholder="搜索型号 或 单价，如：7089 / 皂液器 / 1.9" oninput="renderPrice(this.value)">
     </div>
     <div style="font-size:12px;color:var(--text-3);margin:12px 20px 0" id="price-count">共 0 个型号</div>
 
@@ -972,12 +972,31 @@ let showingAll = false;
 const COLLAPSED = 12;
 function renderPrice(filter) {
   const f = (filter || '').trim().toLowerCase();
-  const list = prices.map((x, i) => ({ x: x, i: i })).filter((o) => !f || o.x.m.toLowerCase().includes(f));
-  const visible = (f || showingAll) ? list : list.slice(0, COLLAPSED);
 
-  $('price-count').textContent = '共 ' + list.length + ' 个型号（已按名称去重 · 云端可编辑）';
+  // 双路检索：型号名 includes  OR  单价精确/前缀匹配
+  let list;
+  if (!f) {
+    list = prices.map((x, i) => ({ x: x, i: i }));
+  } else {
+    list = prices.map((x, i) => ({ x: x, i: i })).filter((o) => {
+      // 1) 型号名 / 标签 包含
+      if (o.x.m.toLowerCase().includes(f)) return true;
+      if (o.x.t && o.x.t.toLowerCase().includes(f)) return true;
+      // 2) 单价：输入是数字（含小数）时，做精确相等或前缀匹配（输入 1.9 能命中 1.9 / 1.95）
+      if (/^\d+(\.\d*)?$/.test(f)) {
+        const ps = String(o.x.p);
+        if (ps === f || ps.startsWith(f)) return true;
+      }
+      return false;
+    });
+  }
+
+  $('price-count').textContent = f
+    ? '命中 ' + list.length + ' 个型号（搜：' + filter.trim() + '）'
+    : '共 ' + list.length + ' 个型号（已按名称去重 · 云端可编辑）';
+
   const body = $('price-body');
-  body.innerHTML = visible.map((o) =>
+  body.innerHTML = list.map((o) =>
     '<div class="pt-row' + (curPiece && curPiece.idx === o.i ? ' sel' : '') + '" data-idx="' + o.i + '">' +
       '<div class="model">' + esc(o.x.m) + '</div>' +
       '<div class="price">¥' + o.x.p + '<em> /件</em></div>' +
@@ -986,8 +1005,7 @@ function renderPrice(filter) {
   ).join('');
 
   const more = $('price-more');
-  more.style.display = (!f && !showingAll && list.length > COLLAPSED) ? 'block' : 'none';
-  if (more.style.display === 'block') more.textContent = '展开全部 ' + list.length + ' 个型号';
+  more.style.display = 'none';  // 默认全部展示，不再折叠
 
   body.querySelectorAll('.pt-row').forEach((row) => {
     row.addEventListener('click', () => {
