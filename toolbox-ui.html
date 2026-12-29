@@ -385,6 +385,11 @@
       <div id="price-body"></div>
     </div>
     <div class="price-more" id="price-more" style="display:none" onclick="showAllPrices()">展开全部型号</div>
+    <div style="display:flex;gap:10px;margin:10px 20px 0">
+      <button class="btn-primary" style="margin:0;flex:1" onclick="addPrice()">＋ 新增型号</button>
+      <button class="btn-ghost" style="margin:0;flex:1" onclick="delPrice()">删除已选</button>
+      <button class="btn-ghost" style="margin:0;flex:1" onclick="resetPrices()">恢复出厂</button>
+    </div>
   </div>
 
   <!-- 计件 TOP 型号 -->
@@ -520,11 +525,14 @@ function cloudPut(kind, val) { return cloudFetch(kind, 'POST', val); }  // mantl
 
 const Store = {
   async loadAll() {
-    const [rec, rates] = await Promise.all([cloudGet('records'), cloudGet('rates')]);
-    return { records: rec, rates: rates };
+    const [rec, rates, prices] = await Promise.all([
+      cloudGet('records'), cloudGet('rates'), cloudGet('prices')
+    ]);
+    return { records: rec, rates: rates, prices: prices };
   },
   saveRecords(list) { return cloudPut('records', list); },
-  saveRates(list) { return cloudPut('rates', list); }
+  saveRates(list) { return cloudPut('rates', list); },
+  savePrices(list) { return cloudPut('prices', list); }
 };
 
 let syncState = {
@@ -692,6 +700,8 @@ const PRICES = [
   { m: "77337D体", p: 10.5, t: "正常" },
   { m: "B-2004面板 抛麻轮 差价", p: 0.5, t: "差价" }
 ];
+const DEFAULT_PRICES = PRICES.slice();   // 出厂默认单价表（首次上云时用）
+let prices = readJSON('wage_prices_local', null) || PRICES.slice();  // 运行时单价表（云端主存）
 const typeColor = { "正常": "#666", "退镀": "#E6A23C", "返修": "#F56C6C", "点工": "#3A7BF5", "差价": "#1FA65A" };
 
 /* ================= 工资单：状态 ================= */
@@ -962,10 +972,10 @@ let showingAll = false;
 const COLLAPSED = 12;
 function renderPrice(filter) {
   const f = (filter || '').trim().toLowerCase();
-  const list = PRICES.map((x, i) => ({ x: x, i: i })).filter((o) => !f || o.x.m.toLowerCase().includes(f));
+  const list = prices.map((x, i) => ({ x: x, i: i })).filter((o) => !f || o.x.m.toLowerCase().includes(f));
   const visible = (f || showingAll) ? list : list.slice(0, COLLAPSED);
 
-  $('price-count').textContent = '共 ' + list.length + ' 个型号（已按名称去重）';
+  $('price-count').textContent = '共 ' + list.length + ' 个型号（已按名称去重 · 云端可编辑）';
   const body = $('price-body');
   body.innerHTML = visible.map((o) =>
     '<div class="pt-row' + (curPiece && curPiece.idx === o.i ? ' sel' : '') + '" data-idx="' + o.i + '">' +
@@ -982,7 +992,7 @@ function renderPrice(filter) {
   body.querySelectorAll('.pt-row').forEach((row) => {
     row.addEventListener('click', () => {
       const idx = parseInt(row.dataset.idx, 10);
-      curPiece = { idx: idx, m: PRICES[idx].m, p: PRICES[idx].p };
+      curPiece = { idx: idx, m: prices[idx].m, p: prices[idx].p };
       body.querySelectorAll('.pt-row').forEach((r) => r.classList.remove('sel'));
       row.classList.add('sel');
       $('piece-input-box').style.display = 'block';
@@ -991,6 +1001,42 @@ function renderPrice(filter) {
       calcPiece();
     });
   });
+}
+/* 新增 / 删除型号（云端单价表） */
+function addPrice() {
+  const m = (prompt('型号 / 名称：') || '').trim();
+  if (!m) return;
+  const p = parseFloat(prompt('单价（元 / 件）：') || '');
+  if (!p || p <= 0) { toast('单价需大于 0'); return; }
+  const t = (prompt('标签（正常 / 退镀 / 返修 / 点工 / 差价），回车默认「正常」：') || '').trim() || '正常';
+  prices.push({ m: m, p: p, t: t });
+  savePrices();
+  renderPrice('');
+  toast('已新增：' + m);
+}
+function delPrice() {
+  if (!curPiece) { toast('请先点选要删除的型号'); return; }
+  if (!confirm('删除型号「' + prices[curPiece.idx].m + '」？')) return;
+  prices.splice(curPiece.idx, 1);
+  curPiece = null;
+  $('piece-input-box').style.display = 'none';
+  savePrices();
+  renderPrice('');
+  toast('已删除');
+}
+function savePrices() {
+  writeJSON('wage_prices_local', prices);
+  syncMarkDirty();
+  Store.savePrices(prices)
+    .then(() => syncMarkDone(true))
+    .catch(() => syncMarkDone(false));
+}
+function resetPrices() {
+  if (!confirm('单价表恢复出厂 73 条（你改过的会被覆盖）？')) return;
+  prices = DEFAULT_PRICES.slice();
+  savePrices();
+  renderPrice('');
+  toast('已恢复出厂单价表');
 }
 function showAllPrices() {
   showingAll = true;
@@ -1331,7 +1377,7 @@ async function bootCloud() {
   syncState.online = 'pending';
   updateSyncBadge();
   try {
-    const { records: rec, rates: rt } = await Store.loadAll();
+    const { records: rec, rates: rt, prices: pr } = await Store.loadAll();
     if (Array.isArray(rec)) {
       const cloudIds = new Set(rec.map((r) => r.id));
       const localOnly = records.filter((r) => !cloudIds.has(r.id));
@@ -1343,10 +1389,18 @@ async function bootCloud() {
       rates = rt;
       writeJSON('wage_rates_local', rates);
     }
+    if (Array.isArray(pr) && pr.length) {
+      prices = pr;
+      writeJSON('wage_prices_local', prices);
+    } else {
+      // 首次上云：把出厂 73 条单价表推到云端，之后多设备都从这里读
+      savePrices();
+    }
     syncState.loaded = true;
     syncState.online = 'ok';
     updateSyncBadge();
     renderRates();
+    renderPrice('');
     renderMonth();
     renderMe();
   } catch (e) {
