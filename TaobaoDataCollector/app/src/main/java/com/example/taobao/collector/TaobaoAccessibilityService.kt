@@ -56,7 +56,7 @@ class TaobaoAccessibilityService : AccessibilityService() {
             AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED,
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED,
             AccessibilityEvent.TYPE_VIEW_SCROLLED -> {
-                val root = rootInfo ?: return
+                val root = rootInActiveWindow ?: return
                 tryCollectItem(root)
             }
         }
@@ -71,7 +71,7 @@ class TaobaoAccessibilityService : AccessibilityService() {
         val originalPrice = findFirstText(root, Regex("""优惠前¥\s*\d+(\.\d+)?"""))
         val sold = findFirstText(root, Regex("""已售\s*\d+[万wW\+]*"""))
         val favorite = findFirstText(root, Regex("""收藏\s*(\d+[万wW]*)"""))
-            ?: findFirstText(root, Regex("""^\d{2,5}$""", nearText = "收藏"))
+            ?: findFirstText(root, Regex("""\d{2,5}"""), "收藏")
         val shop = findFirstText(root, Regex("""店铺[^\n]{0,30}"""))
 
         // 用 标题+价格 作为去重 key,避免同一页反复写
@@ -139,7 +139,7 @@ class TaobaoAccessibilityService : AccessibilityService() {
 
     /** 自动点击"下一个" / 自动滚动(在搜索列表场景使用) */
     fun autoScrollNext() {
-        val root = rootInfo ?: return
+        val root = rootInActiveWindow ?: return
         // 模拟向上滑动(列表往下一个商品翻)
         val swipe = android.accessibilityservice.GestureDescription.Builder()
             .addStroke(

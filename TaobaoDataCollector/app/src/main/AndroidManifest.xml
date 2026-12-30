@@ -10,8 +10,8 @@
 
     <application
         android:allowBackup="true"
-        android:label="淘宝数据采集"
-        android:theme="@style/Theme.Material3.DayNight"
+        android:label="@string/app_name"
+        android:theme="@style/Theme.TaobaoDataCollector"
         android:supportsRtl="true">
 
         <activity
