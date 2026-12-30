@@ -1,0 +1,1438 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>全能工具箱</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  :root{
+    --brand:#FF5000;--brand-soft:#FFF1EA;--ink:#1A1A1A;--text-2:#666;--text-3:#999;
+    --card:#fff;--bg:#F5F6F8;--line:#EEE;
+  }
+  body{font-family:-apple-system,"PingFang SC","Helvetica Neue",sans-serif;background:var(--bg);color:var(--ink);max-width:480px;margin:0 auto;min-height:100vh}
+  /* 顶栏 */
+  .topbar{position:sticky;top:0;z-index:50;background:linear-gradient(135deg,#FF5000,#FF7A3D);color:#fff;padding:18px 20px 16px}
+  .topbar h1{font-size:18px;font-weight:800;display:flex;align-items:center;gap:8px}
+  .topbar .logo{width:26px;height:26px;border-radius:7px;background:#fff;color:var(--brand);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:900}
+  .topbar .sub{font-size:11px;opacity:.85;margin-top:4px}
+  /* 页头返回 */
+  .page-head{display:none;position:sticky;top:0;z-index:50;background:var(--card);border-bottom:1px solid var(--line);padding:14px 16px;align-items:center;gap:10px}
+  .page-head .back{font-size:20px;color:var(--ink);cursor:pointer;width:30px}
+  .page-head h2{font-size:16px;font-weight:800;flex:1}
+  /* 页面容器 */
+  .page{display:none;padding-bottom:80px}
+  .page.active{display:block}
+  /* 搜索 */
+  .search{margin:14px 20px;background:var(--card);border-radius:12px;padding:11px 14px;display:flex;align-items:center;gap:8px;color:var(--text-3);font-size:13px}
+  .search input{flex:1;border:none;outline:none;font-size:13px;background:transparent;color:var(--ink);min-width:0}
+  .search input::placeholder{color:var(--text-3)}
+  .search .clr{display:none;font-size:15px;color:var(--text-3);cursor:pointer;padding:0 2px}
+  .search .clr.show{display:block}
+  .search-results{margin:-4px 20px 0;background:var(--card);border-radius:12px;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.08);display:none}
+  .search-results.show{display:block}
+  .sr-item{display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line);cursor:pointer;font-size:13px}
+  .sr-item:last-child{border-bottom:none}
+  .sr-item:active{background:var(--brand-soft)}
+  .sr-item .sico{width:26px;height:26px;border-radius:8px;color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .sr-item .sname{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sr-item .scat{font-size:11px;color:var(--text-3);flex-shrink:0}
+  .sr-empty{padding:16px;text-align:center;font-size:12px;color:var(--text-3)}
+  /* 分类卡 */
+  .cat-card{margin:14px 20px;background:var(--card);border-radius:16px;padding:18px 18px;box-shadow:0 2px 12px rgba(0,0,0,.04);cursor:pointer;display:flex;align-items:center;gap:14px}
+  .cat-card:active{transform:scale(.985)}
+  .cat-icon{width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:24px;color:#fff;flex-shrink:0}
+  .cat-info{flex:1}
+  .cat-info h3{font-size:16px;font-weight:800}
+  .cat-info p{font-size:12px;color:var(--text-3);margin-top:4px;line-height:1.5}
+  .cat-info .tags{margin-top:6px}
+  .cat-info .tags span{font-size:10px;background:var(--bg);color:var(--text-2);padding:2px 7px;border-radius:4px;margin-right:5px}
+  .cat-arrow{color:var(--text-3);font-size:18px}
+  .cat-more{margin:6px 20px 0;border:2px dashed var(--line);border-radius:16px;padding:16px;text-align:center;color:var(--text-3);font-size:13px}
+  /* 数据条 */
+  .stat-row{margin:16px 20px;display:flex;background:var(--card);border-radius:14px;padding:14px 0}
+  .stat-row .s{flex:1;text-align:center}
+  .stat-row .s b{font-size:17px;color:var(--brand)}
+  .stat-row .s span{display:block;font-size:11px;color:var(--text-3);margin-top:3px}
+  /* 宫格 */
+  .grid{margin:14px 20px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px 8px}
+  .grid .g{text-align:center;cursor:pointer}
+  .grid .g:active{opacity:.7}
+  .grid .g .ico{width:48px;height:48px;border-radius:14px;margin:0 auto;display:flex;align-items:center;justify-content:center;font-size:22px;color:#fff}
+  .grid .g span{display:block;font-size:11px;color:var(--text-2);margin-top:6px}
+  /* chips */
+  .chips{display:flex;gap:8px;padding:0 20px;overflow-x:auto;margin-top:4px}
+  .chips .chip{flex-shrink:0;font-size:12px;padding:6px 12px;border-radius:20px;background:var(--card);color:var(--text-2);cursor:pointer}
+  .chips .chip.on{background:var(--brand);color:#fff;font-weight:700}
+  /* 底部tab */
+  .tabbar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:var(--card);border-top:1px solid var(--line);display:flex;z-index:100}
+  .tabbar .t{flex:1;text-align:center;padding:9px 0 11px;cursor:pointer;color:var(--text-3);font-size:10px}
+  .tabbar .t .ti{font-size:21px;display:block;margin-bottom:2px}
+  .tabbar .t.on{color:var(--brand);font-weight:700}
+
+  /* ===== 工资单 ===== */
+  .month-bar{display:flex;align-items:center;justify-content:center;gap:16px;margin:14px 20px 0}
+  .month-bar .mb-nav{width:32px;height:32px;border-radius:50%;background:var(--card);display:flex;align-items:center;justify-content:center;font-size:18px;color:var(--text-2);cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.05);user-select:none}
+  .month-bar .mb-nav:active{background:var(--brand-soft)}
+  .month-bar b{font-size:15px;min-width:112px;text-align:center}
+  .month-bar .mb-today{font-size:11px;color:var(--brand);cursor:pointer;padding:4px 2px}
+  .sum-wrap{margin:12px 20px 0;background:var(--card);border-radius:16px;padding:16px;box-shadow:0 2px 12px rgba(0,0,0,.04)}
+  .sum-top{display:flex;align-items:flex-end;justify-content:space-between}
+  .sum-top .lbl{font-size:12px;color:var(--text-3)}
+  .sum-top b{font-size:26px;font-weight:900;color:var(--brand);line-height:1.1}
+  .sum-sub{display:flex;margin-top:14px;padding-top:14px;border-top:1px dashed var(--line)}
+  .sum-sub div{flex:1;text-align:center;position:relative}
+  .sum-sub div+div::before{content:"";position:absolute;left:0;top:2px;bottom:2px;width:1px;background:var(--line)}
+  .sum-sub span{display:block;font-size:11px;color:var(--text-3)}
+  .sum-sub b{font-size:14px;font-weight:800;margin-top:4px;display:block}
+  .sum-sub b.h{color:#1FA65A}
+  .sum-sub b.p{color:#3A7BF5}
+
+  .wage-tabs{display:flex;margin:14px 20px;background:var(--bg);border-radius:12px;padding:4px}
+  .wage-tabs .wt{flex:1;text-align:center;padding:9px 0;font-size:13px;font-weight:700;color:var(--text-2);border-radius:9px;cursor:pointer}
+  .wage-tabs .wt.on{background:var(--card);color:var(--brand);box-shadow:0 1px 4px rgba(0,0,0,.06)}
+  .wage-panel{display:none}
+  .wage-panel.active{display:block}
+  .rate-cards{display:flex;gap:10px;margin:0 20px;overflow-x:auto;padding-bottom:2px}
+  .rate-card{position:relative;flex:1 0 40%;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px;cursor:pointer}
+  .rate-card.on{border-color:var(--brand);background:var(--brand-soft)}
+  .rate-card .ops{position:absolute;top:9px;right:11px;display:flex;gap:8px;font-size:13px;color:#C6C9CE}
+  .rate-card .ops span{cursor:pointer;line-height:1}
+  .rate-card .ops span:active{color:var(--brand)}
+  .rate-card .r-name{font-size:12px;color:var(--text-3);padding-right:36px}
+  .rate-card .r-val{font-size:20px;font-weight:900;margin-top:6px}
+  .rate-card .r-val em{font-size:11px;font-style:normal;color:var(--text-3);font-weight:400}
+  .rate-form{margin:10px 20px 0;background:var(--card);border-radius:14px;padding:14px}
+  .rate-form .rf-t{font-size:12px;color:var(--text-3);margin-bottom:8px}
+  .rate-form input{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px;font-size:14px;margin-bottom:8px;outline:none;background:#fff}
+  .rate-form input:focus{border-color:var(--brand)}
+  .rate-form .btns{display:flex;gap:8px}
+  .rate-form button{flex:1;border:none;border-radius:10px;padding:11px;font-size:13px;font-weight:700;cursor:pointer}
+  .rate-form .ok{background:var(--brand);color:#fff}
+  .rate-form .no{background:var(--bg);color:var(--text-2)}
+
+  .calc-box{margin:14px 20px;background:var(--card);border-radius:14px;padding:16px}
+  .calc-box label{font-size:12px;color:var(--text-3);display:block;margin-bottom:8px}
+  .calc-box .row{display:flex;gap:10px}
+  .calc-box input{flex:1;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:16px;outline:none;background:#fff}
+  .calc-box input:focus{border-color:var(--brand)}
+  .result{display:flex;justify-content:space-between;align-items:center;margin-top:14px;padding-top:14px;border-top:1px dashed var(--line)}
+  .result b{font-size:22px;color:var(--brand)}
+  .btn-primary{display:block;width:100%;margin-top:12px;background:var(--brand);color:#fff;border:none;border-radius:10px;padding:13px;font-size:14px;font-weight:700;cursor:pointer}
+  .btn-primary:active{opacity:.85}
+  .btn-ghost{display:block;width:100%;margin-top:10px;background:transparent;color:var(--text-2);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:13px;cursor:pointer}
+  .price-search{margin:0 20px;background:var(--card);border-radius:12px;padding:11px 14px;display:flex;align-items:center;gap:8px}
+  .price-search input{flex:1;border:none;outline:none;font-size:13px;background:transparent}
+  .price-table{margin:12px 20px 0;background:var(--card);border-radius:12px;overflow:hidden}
+  .pt-head,.pt-row{display:flex;align-items:center;padding:11px 14px;border-bottom:1px solid var(--line);font-size:13px}
+  .pt-head{color:var(--text-3);font-size:11px;background:var(--bg)}
+  .pt-row:last-child{border-bottom:none}
+  .pt-row .model{flex:1;overflow:hidden;text-overflow:ellipsis}
+  .pt-row .price{font-weight:800;min-width:64px;text-align:right;color:#FF5000;font-size:14px}
+  .pt-row .price em{font-size:10px;font-weight:400;color:var(--text-3);font-style:normal}
+  .pt-row{cursor:pointer}
+  .pt-row:active{background:var(--brand-soft)}
+  .pt-row.sel{background:var(--brand-soft)}
+  .pt-tag{font-size:10px;background:#F0F1F5;color:var(--text-2);padding:2px 6px;border-radius:4px;margin-left:6px;min-width:50px;text-align:center}
+  .price-more{padding:12px;text-align:center;font-size:12px;color:var(--text-3);cursor:pointer}
+
+  .piece-sum{margin:14px 20px 0;background:var(--card);border-radius:14px;padding:14px}
+  .piece-sum h4{font-size:12px;color:var(--text-3);font-weight:700;margin-bottom:6px}
+  .piece-sum .ps-row{display:flex;justify-content:space-between;align-items:center;font-size:12px;padding:6px 0;border-bottom:1px dashed var(--line)}
+  .piece-sum .ps-row:last-child{border-bottom:none}
+  .piece-sum .ps-row span{color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:58%}
+  .piece-sum .ps-row b{font-size:12px;color:var(--ink)}
+
+  .records{margin:16px 20px}
+  .records .r-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+  .records .r-head h3{font-size:15px;font-weight:800}
+  .records .r-head .total{font-size:16px;font-weight:800;color:var(--brand)}
+  .rec-filter{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+  .rec-filter .chip{font-size:11px;padding:5px 11px;border-radius:20px;background:var(--card);color:var(--text-2);cursor:pointer}
+  .rec-filter .chip.on{background:var(--brand);color:#fff;font-weight:700}
+  .rec-filter .sp{flex:1}
+  .rec-filter .exp{font-size:11px;color:var(--brand);cursor:pointer;padding:4px 2px}
+  .rec-day{display:flex;justify-content:space-between;font-size:11px;color:var(--text-3);margin:12px 0 6px;padding:0 2px}
+  .rec-day b{font-size:11px;color:var(--text-2);font-weight:700}
+  .rec-item{background:var(--card);border-radius:10px;padding:12px 14px;margin-bottom:8px;display:flex;align-items:center;gap:10px}
+  .rec-item .badge{width:22px;height:22px;border-radius:7px;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .rec-item .badge.hour{background:#E8F6EE;color:#1FA65A}
+  .rec-item .badge.piece{background:#EAF1FE;color:#3A7BF5}
+  .rec-item .info{flex:1;min-width:0}
+  .rec-item .info b{font-size:13px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rec-item .info span{font-size:11px;color:var(--text-3)}
+  .rec-item .amt{font-size:14px;font-weight:800;color:var(--brand);flex-shrink:0}
+  .rec-item .del{color:var(--text-3);font-size:12px;cursor:pointer;padding:4px 0 4px 6px;flex-shrink:0}
+  .rec-empty{text-align:center;color:var(--text-3);font-size:12px;padding:24px 0}
+
+  /* ===== 发现页 ===== */
+  .sec-title{font-size:13px;font-weight:800;margin:18px 20px 8px;color:var(--ink)}
+  .feed{margin:0 20px;background:var(--card);border-radius:14px;padding:2px 14px}
+  .feed-item{padding:12px 0;border-bottom:1px solid var(--line)}
+  .feed-item:last-child{border-bottom:none}
+  .feed-item b{font-size:13px;display:block}
+  .feed-item em{font-size:10px;color:var(--brand);font-style:normal;float:right;margin-left:8px}
+  .feed-item span{font-size:11px;color:var(--text-3);display:block;margin-top:4px;line-height:1.5}
+  .quick{display:flex;flex-wrap:wrap;gap:8px;margin:0 20px}
+  .quick .q{font-size:12px;padding:9px 14px;border-radius:10px;background:var(--card);color:var(--text-2);cursor:pointer}
+  .quick .q:active{background:var(--brand-soft)}
+
+  /* ===== 会员页 ===== */
+  .vip-hero{margin:16px 20px 0;background:linear-gradient(135deg,#2B2B33,#4A4A57);border-radius:16px;padding:18px;color:#fff}
+  .vip-hero .vh-t{font-size:11px;opacity:.7}
+  .vip-hero b{font-size:20px;display:block;margin-top:6px}
+  .vip-hero span{font-size:11px;opacity:.75;display:block;margin-top:6px;line-height:1.6}
+  .plans{display:flex;gap:10px;margin:14px 20px 0}
+  .plan{flex:1;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px;cursor:pointer}
+  .plan.on{border-color:var(--brand);background:var(--brand-soft)}
+  .plan .p-t{font-size:12px;color:var(--text-3)}
+  .plan .p-p{font-size:20px;font-weight:900;margin-top:6px}
+  .plan .p-p em{font-size:11px;font-weight:400;font-style:normal;color:var(--text-3)}
+  .plan ul{margin-top:10px;padding-left:14px;font-size:11px;color:var(--text-2);line-height:1.9}
+  .rights{margin:14px 20px 0;background:var(--card);border-radius:14px;padding:2px 14px}
+  .rights .ri{display:flex;align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid var(--line);font-size:12px;color:var(--text-2)}
+  .rights .ri:last-child{border-bottom:none}
+  .rights .ri em{font-style:normal;color:#1FA65A;font-size:11px;margin-left:auto}
+  .rights .ri em.off{color:var(--text-3)}
+
+  /* ===== 我的页 ===== */
+  .me-card{margin:16px 20px 0;background:linear-gradient(135deg,#FF5000,#FF7A3D);border-radius:16px;padding:18px;color:#fff;display:flex;align-items:center;gap:14px}
+  .me-card .avatar{width:48px;height:48px;border-radius:14px;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;flex-shrink:0}
+  .me-card b{font-size:16px;display:block}
+  .me-card span{font-size:11px;opacity:.85;display:block;margin-top:4px}
+  .me-stats{display:flex;margin:12px 20px 0;background:var(--card);border-radius:14px;padding:14px 0}
+  .me-stats div{flex:1;text-align:center;position:relative}
+  .me-stats div+div::before{content:"";position:absolute;left:0;top:2px;bottom:2px;width:1px;background:var(--line)}
+  .me-stats b{font-size:16px;font-weight:900;display:block}
+  .me-stats b.hl{color:var(--brand)}
+  .me-stats span{font-size:11px;color:var(--text-3);display:block;margin-top:4px}
+  .me-list{margin:14px 20px 0;background:var(--card);border-radius:14px;padding:0 14px}
+  .me-row{display:flex;align-items:center;gap:10px;padding:14px 0;border-bottom:1px solid var(--line);font-size:13px;cursor:pointer}
+  .me-row:last-child{border-bottom:none;cursor:default}
+  .me-row .mr-i{width:22px;text-align:center;color:var(--text-3);font-size:14px}
+  .me-row .mr-t{flex:1}
+  .me-row .mr-v{font-size:12px;color:var(--text-3)}
+  .me-row:active .mr-t{color:var(--brand)}
+  .me-row.danger .mr-t{color:#E74C3C}
+  /* 云端同步卡 */
+  .sync-card{margin:12px 20px 0;background:var(--card);border-radius:14px;padding:14px 16px}
+  .sync-card .sync-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;color:var(--text-2);padding:4px 0}
+  .sync-card .sync-row b{font-size:13px}
+  .sync-badge{font-size:11px;padding:3px 10px;border-radius:10px;font-weight:700}
+  .sync-badge.sync-pending{background:#FFF6E0;color:#E6A23C}
+  .sync-badge.sync-ok{background:#E8F6EE;color:#1FA65A}
+  .sync-badge.sync-err{background:#FDECEA;color:#E74C3C}
+  .sync-card .sync-id{font-family:ui-monospace,monospace;font-size:12px;background:var(--bg);padding:6px 8px;border-radius:8px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sync-card .sync-change{color:var(--brand);cursor:pointer;padding:4px 2px}
+
+  /* toast */
+  .toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%) translateY(8px);background:rgba(26,26,26,.9);color:#fff;font-size:12px;padding:9px 16px;border-radius:20px;opacity:0;transition:.2s;z-index:200;pointer-events:none;white-space:nowrap}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+<!-- 顶栏（首页） -->
+<div class="topbar" id="topbar">
+  <h1><span class="logo">箱</span>全能工具箱</h1>
+  <div class="sub">聚合多类工具 · 你的随身工作台</div>
+</div>
+
+<!-- 页头（内页返回） -->
+<div class="page-head" id="pageHead">
+  <span class="back" id="backBtn">‹</span>
+  <h2 id="pageTitle">工资单</h2>
+</div>
+
+<!-- ================= 首页 ================= -->
+<div class="page active" id="page-home">
+  <div class="search">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+    <input type="text" id="home-search" placeholder="搜索工具 / 分类" oninput="onSearch(this.value)">
+    <span class="clr" id="search-clr" onclick="clearSearch()">×</span>
+  </div>
+  <div class="search-results" id="search-results"></div>
+
+  <!-- 淘宝工具箱 -->
+  <div class="cat-card" onclick="openPage('taobao','淘宝工具箱')">
+    <div class="cat-icon" style="background:linear-gradient(135deg,#FF5000,#FF7A3D)">淘</div>
+    <div class="cat-info">
+      <h3>淘宝工具箱</h3>
+      <p>店铺运营 · 数据分析 · 内容创作，共 32 个工具已上线</p>
+      <div class="tags"><span>查排名</span><span>关键词</span><span>竞品分析</span><span>+29</span></div>
+    </div>
+    <span class="cat-arrow">›</span>
+  </div>
+
+  <!-- 工资单 -->
+  <div class="cat-card" onclick="openPage('wage','工资单')">
+    <div class="cat-icon" style="background:linear-gradient(135deg,#1FA65A,#3DCE7A)">薪</div>
+    <div class="cat-info">
+      <h3>工资单</h3>
+      <p>计件单价核算 · 计时工时结算，月度汇总可导出</p>
+      <div class="tags"><span>计件</span><span>计时</span><span>73个型号</span><span>导出CSV</span></div>
+    </div>
+    <span class="cat-arrow">›</span>
+  </div>
+
+  <!-- 更多占位 -->
+  <div class="cat-more">＋ 更多分类即将上架，敬请期待（拼多多 / 抖音 / 1688…）</div>
+
+  <div class="stat-row">
+    <div class="s"><b>2</b><span>已上线分类</span></div>
+    <div class="s"><b>40+</b><span>接入工具</span></div>
+    <div class="s"><b>4.9</b><span>综合评分</span></div>
+  </div>
+</div>
+
+<!-- ================= 淘宝工具箱内页 ================= -->
+<div class="page" id="page-taobao">
+  <div class="chips">
+    <div class="chip on" onclick="filterTools('全部',this)">全部</div>
+    <div class="chip" onclick="filterTools('运营',this)">运营</div>
+    <div class="chip" onclick="filterTools('数据分析',this)">数据分析</div>
+    <div class="chip" onclick="filterTools('内容创作',this)">内容创作</div>
+    <div class="chip" onclick="filterTools('客服管理',this)">客服管理</div>
+  </div>
+  <div class="grid" id="tool-grid">
+    <div class="g" data-cat="运营" onclick="toolTap('查排名')"><div class="ico" style="background:#FF5000">排</div><span>查排名</span></div>
+    <div class="g" data-cat="数据分析" onclick="toolTap('关键词挖掘')"><div class="ico" style="background:#3A7BF5">词</div><span>关键词挖掘</span></div>
+    <div class="g" data-cat="内容创作" onclick="toolTap('宝贝采集')"><div class="ico" style="background:#9B59B6">采</div><span>宝贝采集</span></div>
+    <div class="g" data-cat="运营" onclick="toolTap('标题优化')"><div class="ico" style="background:#1FA65A">题</div><span>标题优化</span></div>
+    <div class="g" data-cat="客服管理" onclick="toolTap('差评监测')"><div class="ico" style="background:#E67E22">差</div><span>差评监测</span></div>
+    <div class="g" data-cat="数据分析" onclick="toolTap('竞品分析')"><div class="ico" style="background:#E74C3C">竞</div><span>竞品分析</span></div>
+    <div class="g" data-cat="数据分析" onclick="toolTap('流量分析')"><div class="ico" style="background:#16A085">流</div><span>流量分析</span></div>
+    <div class="g" data-cat="内容创作" onclick="toolTap('详情生成')"><div class="ico" style="background:#34495E">详</div><span>详情生成</span></div>
+  </div>
+  <div class="cat-more" id="tool-empty" style="display:none">该分类暂无工具</div>
+</div>
+
+<!-- ================= 工资单内页 ================= -->
+<div class="page" id="page-wage">
+  <div class="month-bar">
+    <span class="mb-nav" onclick="shiftMonth(-1)">‹</span>
+    <b id="month-label">—</b>
+    <span class="mb-nav" onclick="shiftMonth(1)">›</span>
+    <span class="mb-today" onclick="goThisMonth()">本月</span>
+  </div>
+
+  <div class="sum-wrap">
+    <div class="sum-top">
+      <span class="lbl" id="sum-label">本月合计</span>
+      <b id="sum-total">¥0.00</b>
+    </div>
+    <div class="sum-sub">
+      <div><span>计时收入</span><b class="h" id="sum-hour">¥0.00</b></div>
+      <div><span>计件收入</span><b class="p" id="sum-piece">¥0.00</b></div>
+      <div><span>计件数量</span><b id="sum-qty">0</b></div>
+    </div>
+  </div>
+
+  <div class="wage-tabs">
+    <div class="wt on" onclick="switchWage('hour',this)">计时结算</div>
+    <div class="wt" onclick="switchWage('piece',this)">计件结算</div>
+  </div>
+
+  <!-- 计时面板 -->
+  <div class="wage-panel active" id="panel-hour">
+    <div class="rate-cards" id="rate-cards"></div>
+    <div class="rate-form" id="rate-form" style="display:none">
+      <div class="rf-t" id="rate-form-title">新增费率档位</div>
+      <input type="text" id="rate-name" placeholder="档位名称，如：加班计时 / 点工">
+      <input type="number" id="rate-val" placeholder="时薪（元 / 小时）" inputmode="decimal">
+      <div class="btns">
+        <button class="no" onclick="closeRateForm()">取消</button>
+        <button class="ok" onclick="saveRate()">保存</button>
+      </div>
+    </div>
+    <div class="calc-box">
+      <label>本次工作小时数</label>
+      <div class="row">
+        <input type="number" id="hour-input" placeholder="如 8" inputmode="decimal" oninput="calcHour()">
+      </div>
+      <div class="result">
+        <span style="font-size:13px;color:var(--text-3)">应发工资</span>
+        <b id="hour-result">¥0.00</b>
+      </div>
+      <button class="btn-primary" onclick="addHour()">记录本次工时</button>
+    </div>
+    <p style="font-size:11px;color:var(--text-3);margin:12px 20px 0;line-height:1.6">点工（按小时计酬）同样适用小时费率，如镜面 / 返修 / 打毛刺点工。费率档位可自行增删改。</p>
+  </div>
+
+  <!-- 计件面板 -->
+  <div class="wage-panel" id="panel-piece">
+    <div class="price-search">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <input type="text" id="price-filter" placeholder="搜索型号 或 单价，如：7089 / 皂液器 / 1.9" oninput="renderPrice(this.value)">
+    </div>
+    <div style="font-size:12px;color:var(--text-3);margin:12px 20px 0" id="price-count">共 0 个型号</div>
+
+    <div class="calc-box" id="piece-input-box" style="display:none">
+      <label id="piece-model-label">选择型号</label>
+      <div class="row">
+        <input type="number" id="piece-qty" placeholder="合格数量" inputmode="decimal" oninput="calcPiece()">
+        <input type="number" id="piece-half" placeholder="半价数量(选填)" inputmode="decimal" style="max-width:120px" oninput="calcPiece()">
+      </div>
+      <div class="result">
+        <span style="font-size:13px;color:var(--text-3)">本次合计</span>
+        <b id="piece-result">¥0.00</b>
+      </div>
+      <button class="btn-primary" onclick="addPiece()">记录本次计件</button>
+    </div>
+
+    <div class="price-table">
+      <div class="pt-head"><div class="model">型号 / 名称</div><div style="min-width:60px;text-align:right">工价</div><div style="min-width:50px"></div></div>
+      <div id="price-body"></div>
+    </div>
+    <div class="price-more" id="price-more" style="display:none" onclick="showAllPrices()">展开全部型号</div>
+    <div style="display:flex;gap:10px;margin:10px 20px 0">
+      <button class="btn-primary" style="margin:0;flex:1" onclick="addPrice()">＋ 新增型号</button>
+      <button class="btn-ghost" style="margin:0;flex:1" onclick="delPrice()">删除已选</button>
+      <button class="btn-ghost" style="margin:0;flex:1" onclick="resetPrices()">恢复出厂</button>
+    </div>
+  </div>
+
+  <!-- 计件 TOP 型号 -->
+  <div class="piece-sum" id="piece-sum" style="display:none"></div>
+
+  <!-- 记录列表 -->
+  <div class="records">
+    <div class="r-head">
+      <h3 id="rec-title">本月记录</h3>
+      <span class="total" id="rec-total">¥0.00</span>
+    </div>
+    <div class="rec-filter">
+      <div class="chip on" data-ft="all" onclick="setRecFilter('all',this)">全部</div>
+      <div class="chip" data-ft="hour" onclick="setRecFilter('hour',this)">计时</div>
+      <div class="chip" data-ft="piece" onclick="setRecFilter('piece',this)">计件</div>
+      <span class="sp"></span>
+      <span class="exp" onclick="exportCSV()">导出 CSV</span>
+    </div>
+    <div id="rec-list"></div>
+    <button class="btn-ghost" onclick="clearMonth()">清空本月记录</button>
+  </div>
+</div>
+
+<!-- ================= 发现 ================= -->
+<div class="page" id="page-find">
+  <div id="find-body"></div>
+</div>
+
+<!-- ================= 会员 ================= -->
+<div class="page" id="page-vip">
+  <div class="vip-hero" id="vip-hero"></div>
+  <div class="plans" id="vip-plans"></div>
+  <div class="sec-title">权益对比</div>
+  <div class="rights" id="vip-rights"></div>
+  <p style="font-size:11px;color:var(--text-3);margin:12px 20px 0;line-height:1.6">原型演示，未接入支付；切换套餐只改变本机状态。</p>
+</div>
+
+<!-- ================= 我的 ================= -->
+<div class="page" id="page-me">
+  <div class="me-card">
+    <div class="avatar">张</div>
+    <div>
+      <b>工人小张</b>
+      <span id="me-role-line">车间计件 · 数据云端存储</span>
+    </div>
+  </div>
+  <div class="me-stats" id="me-stats"></div>
+
+  <!-- 云端同步状态卡 -->
+  <div class="sync-card">
+    <div class="sync-row">
+      <b>云端同步</b>
+      <span class="sync-badge sync-pending" id="sync-badge">连接云端…</span>
+    </div>
+    <div class="sync-row">
+      <span>设备 ID（多设备填同一 ID 即可同步）</span>
+    </div>
+    <div class="sync-row">
+      <code class="sync-id" id="me-device-id">—</code>
+      <span class="sync-change" onclick="changeDevice()">切换</span>
+    </div>
+    <button class="btn-ghost" style="margin:10px 0 0" onclick="syncNow()">立即同步</button>
+  </div>
+
+  <div class="me-list">
+    <div class="me-row" onclick="goWage()"><span class="mr-i">薪</span><span class="mr-t">工资单 / 费率管理</span><span class="mr-v">›</span></div>
+    <div class="me-row" onclick="exportAll()"><span class="mr-i">导</span><span class="mr-t">导出全部记录 CSV</span><span class="mr-v">›</span></div>
+    <div class="me-row" onclick="resetRates()"><span class="mr-i">费</span><span class="mr-t">恢复默认费率</span><span class="mr-v" id="me-rate-count">2 档</span></div>
+    <div class="me-row danger" onclick="clearAll()"><span class="mr-i">清</span><span class="mr-t">清空全部数据</span><span class="mr-v">不可恢复</span></div>
+    <div class="me-row"><span class="mr-i">版</span><span class="mr-t">版本</span><span class="mr-v">v0.3.0 云端版</span></div>
+  </div>
+</div>
+
+<!-- 底部tab -->
+<div class="tabbar">
+  <div class="t on" data-p="home" onclick="switchTab('home',this)"><span class="ti">⌂</span>首页</div>
+  <div class="t" data-p="find" onclick="switchTab('find',this)"><span class="ti">◎</span>发现</div>
+  <div class="t" data-p="vip" onclick="switchTab('vip',this)"><span class="ti">★</span>会员</div>
+  <div class="t" data-p="me" onclick="switchTab('me',this)"><span class="ti">☺</span>我的</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= 通用工具 ================= */
+const $ = (id) => document.getElementById(id);
+const money = (n) => '¥' + (Math.round((n || 0) * 100) / 100).toFixed(2);
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+const pad2 = (n) => String(n).padStart(2, '0');
+let toastTimer = null;
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
+}
+function readJSON(key, def) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw == null ? def : JSON.parse(raw);
+  } catch (e) { return def; }
+}
+function writeJSON(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+}
+
+/* ================= 云端存储层（mantledb.sh，匿名免 key） ================= */
+const CLOUD_BASE = 'https://mantledb.sh/v2/tbx-toolbox';
+const LS_DEV = 'tbx_device_id';
+const LS_PLAN_KEY = 'tbx_plan';
+
+let deviceId = readJSON(LS_DEV, null);
+if (!deviceId || typeof deviceId !== 'string') {
+  deviceId = 'dev-' + Math.random().toString(36).slice(2, 8) + Math.random().toString(36).slice(2, 6);
+  writeJSON(LS_DEV, deviceId);
+}
+function cloudUrl(kind) {
+  return CLOUD_BASE + '/' + deviceId + '/' + kind;
+}
+async function cloudFetch(kind, method, body) {
+  const opt = { method: method, headers: { 'Content-Type': 'application/json' } };
+  if (body !== undefined) opt.body = JSON.stringify(body);
+  const res = await fetch(cloudUrl(kind), opt);
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error('cloud ' + method + ' ' + kind + ' -> ' + res.status);
+  return res.json();
+}
+function cloudGet(kind) { return cloudFetch(kind, 'GET'); }
+function cloudPut(kind, val) { return cloudFetch(kind, 'POST', val); }  // mantledb 写动词是 POST
+
+const Store = {
+  async loadAll() {
+    const [rec, rates, prices] = await Promise.all([
+      cloudGet('records'), cloudGet('rates'), cloudGet('prices')
+    ]);
+    return { records: rec, rates: rates, prices: prices };
+  },
+  saveRecords(list) { return cloudPut('records', list); },
+  saveRates(list) { return cloudPut('rates', list); },
+  savePrices(list) { return cloudPut('prices', list); }
+};
+
+let syncState = {
+  lastSync: readJSON('tbx_last_sync', null),
+  online: 'pending',
+  dirty: false,
+  pending: 0,
+  loaded: false
+};
+function syncMarkDirty() {
+  syncState.dirty = true;
+  syncState.pending++;
+  updateSyncBadge();
+}
+function syncMarkDone(ok) {
+  syncState.pending = Math.max(0, syncState.pending - 1);
+  syncState.dirty = syncState.pending > 0;
+  if (ok) {
+    syncState.online = 'ok';
+    syncState.lastSync = Date.now();
+    writeJSON('tbx_last_sync', syncState.lastSync);
+  } else {
+    syncState.online = 'error';
+  }
+  updateSyncBadge();
+}
+function updateSyncBadge() {
+  const el = $('sync-badge');
+  if (!el) return;
+  let txt, cls;
+  if (syncState.online === 'pending') { txt = '同步中…'; cls = 'sync-pending'; }
+  else if (syncState.dirty) { txt = '待同步'; cls = 'sync-pending'; }
+  else if (syncState.online === 'error') { txt = '同步失败 · 已存本地'; cls = 'sync-err'; }
+  else {
+    if (!syncState.loaded) { txt = '连接云端…'; cls = 'sync-pending'; }
+    else if (!syncState.lastSync) { txt = '未同步'; cls = 'sync-pending'; }
+    else {
+      const d = new Date(syncState.lastSync);
+      txt = '已同步 · ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+      cls = 'sync-ok';
+    }
+  }
+  el.textContent = txt;
+  el.className = 'sync-badge ' + cls;
+}
+
+let saveTimer = null;
+function debouncedSaveRecords() {
+  syncMarkDirty();
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => {
+    try {
+      await Store.saveRecords(records);
+      syncMarkDone(true);
+    } catch (e) {
+      syncMarkDone(false);
+    }
+  }, 400);
+}
+
+/* ================= 页面 / Tab 切换 ================= */
+let curTab = 'home';
+function switchTab(p, el) {
+  curTab = p;
+  document.querySelectorAll('.tabbar .t').forEach((t) => t.classList.remove('on'));
+  el.classList.add('on');
+  document.querySelectorAll('.page').forEach((pg) => pg.classList.remove('active'));
+  $('page-' + p).classList.add('active');
+  $('topbar').style.display = (p === 'home') ? 'block' : 'none';
+  $('pageHead').style.display = 'none';
+  if (p === 'find') renderFind();
+  if (p === 'vip') renderVip();
+  if (p === 'me') renderMe();
+  window.scrollTo(0, 0);
+}
+function openPage(id, title) {
+  document.querySelectorAll('.page').forEach((pg) => pg.classList.remove('active'));
+  $('page-' + id).classList.add('active');
+  $('topbar').style.display = 'none';
+  $('pageHead').style.display = 'flex';
+  $('pageTitle').textContent = title;
+  window.scrollTo(0, 0);
+}
+$('backBtn').addEventListener('click', () => {
+  document.querySelectorAll('.page').forEach((pg) => pg.classList.remove('active'));
+  $('page-' + curTab).classList.add('active');
+  $('topbar').style.display = 'block';
+  $('pageHead').style.display = 'none';
+});
+
+/* ================= 单价表（73 条） ================= */
+const PRICES = [
+  { m: "7089铅球 打毛刺", p: 0.15, t: "正常" },
+  { m: "305手棒", p: 0.3, t: "正常" },
+  { m: "7995体", p: 0.48, t: "正常" },
+  { m: "201皂液器出液管 800#", p: 0.32, t: "正常" },
+  { m: "201皂液器头 800#", p: 0.38, t: "正常" },
+  { m: "201皂液器底盘", p: 0.25, t: "正常" },
+  { m: "7995底盘", p: 0.26, t: "正常" },
+  { m: "207皂液器头 800#", p: 0.5, t: "正常" },
+  { m: "305体 退镀", p: 0.88, t: "退镀" },
+  { m: "点工99002固定支架接头、77372手柄、99002按钮", p: 37.5, t: "点工" },
+  { m: "305手柄", p: 0.45, t: "正常" },
+  { m: "207皂液器出液管 800#", p: 0.35, t: "正常" },
+  { m: "6036配件", p: 0.4, t: "正常" },
+  { m: "207皂液器底座", p: 1, t: "正常" },
+  { m: "201皂液器接管", p: 0.25, t: "正常" },
+  { m: "7089体", p: 1.9, t: "正常" },
+  { m: "305体", p: 1.52, t: "正常" },
+  { m: "7058手柄 600#", p: 0.95, t: "正常" },
+  { m: "7321体 600#", p: 2.66, t: "正常" },
+  { m: "7072体帽", p: 2.19, t: "正常" },
+  { m: "7081体", p: 2.85, t: "正常" },
+  { m: "7321体", p: 3.14, t: "正常" },
+  { m: "302出水口", p: 0.15, t: "正常" },
+  { m: "7001元宝 退镀", p: 1.52, t: "退镀" },
+  { m: "7089体 退镀", p: 1.6, t: "退镀" },
+  { m: "7301体 退镀", p: 1.92, t: "退镀" },
+  { m: "7020手柄 退镀", p: 0.85, t: "退镀" },
+  { m: "201皂液器接管 退镀", p: 0.25, t: "退镀" },
+  { m: "305手柄 退镀", p: 0.45, t: "退镀" },
+  { m: "7081体 退镀", p: 2.4, t: "退镀" },
+  { m: "7301体", p: 2.28, t: "正常" },
+  { m: "7013底盘", p: 0.26, t: "正常" },
+  { m: "点工返修99002体、99002按钮", p: 37.5, t: "返修" },
+  { m: "77106A手棒 拉丝", p: 0.36, t: "正常" },
+  { m: "77090压紧帽 拉丝", p: 0.45, t: "正常" },
+  { m: "77090手柄 拉丝", p: 0.5, t: "正常" },
+  { m: "99002顶喷压帽 毛坯", p: 0.3, t: "正常" },
+  { m: "7001元宝", p: 1.81, t: "正常" },
+  { m: "点工99002手柄镜面", p: 37.5, t: "点工" },
+  { m: "点工打毛刺77090", p: 35, t: "点工" },
+  { m: "13082底盘 抛麻轮", p: 2.2, t: "正常" },
+  { m: "77090T弯管 抛麻轮", p: 2, t: "正常" },
+  { m: "点工镜面产品", p: 37.5, t: "点工" },
+  { m: "99002球头 拉丝", p: 0.5, t: "正常" },
+  { m: "7058体", p: 2.19, t: "正常" },
+  { m: "点工镜面99002手柄、77090手柄、99002固定支架接头", p: 300, t: "点工" },
+  { m: "77090手棒 返修", p: 3, t: "返修" },
+  { m: "B-2001面板 抛麻轮", p: 2.1, t: "正常" },
+  { m: "77337D体 返修抛光+拉丝", p: 1.8, t: "返修" },
+  { m: "77337管 回火 抛光+拉丝", p: 3, t: "正常" },
+  { m: "77373管 回火 抛光+拉丝", p: 3, t: "正常" },
+  { m: "77624管 抛光+拉丝", p: 0.5, t: "正常" },
+  { m: "77090B手柄头", p: 3.34, t: "正常" },
+  { m: "77301体(外焊)车外圆 抛光+不拉丝", p: 2.2, t: "正常" },
+  { m: "77628弯管座总成", p: 0.36, t: "正常" },
+  { m: "77628手棒", p: 1.8, t: "正常" },
+  { m: "88012手柄头 镜面", p: 1.8, t: "正常" },
+  { m: "88012手棒 镜面", p: 0.3, t: "正常" },
+  { m: "77333A喷头外壳 拉丝", p: 1.81, t: "正常" },
+  { m: "77090体焊接总成 返修", p: 2, t: "返修" },
+  { m: "201皂液器头 退镀", p: 0.45, t: "退镀" },
+  { m: "SUS-AIR-HDL手柄 拉丝抛麻轮", p: 1.8, t: "正常" },
+  { m: "99002手柄焊接总成 镜面", p: 3.15, t: "正常" },
+  { m: "AIR-HDL手柄 抛麻轮", p: 1.8, t: "正常" },
+  { m: "返修镜面", p: 35, t: "返修" },
+  { m: "AIR-01手棒 抛麻轮", p: 1, t: "正常" },
+  { m: "99110-不锈钢手持花洒 用拉丝抛镜面", p: 4.55, t: "正常" },
+  { m: "点工88026体返修抛麻光", p: 35, t: "点工" },
+  { m: "点工88027体焊接总成返修抛麻光", p: 35, t: "点工" },
+  { m: "点工77372分水手柄镜面", p: 35, t: "点工" },
+  { m: "CAP-06阀芯套", p: 0.5, t: "正常" },
+  { m: "77372底盘 镜面", p: 0.98, t: "正常" },
+  { m: "77337D体", p: 10.5, t: "正常" },
+  { m: "B-2004面板 抛麻轮 差价", p: 0.5, t: "差价" }
+];
+const DEFAULT_PRICES = PRICES.slice();   // 出厂默认单价表（首次上云时用）
+let prices = readJSON('wage_prices_local', null) || PRICES.slice();  // 运行时单价表（云端主存）
+const typeColor = { "正常": "#666", "退镀": "#E6A23C", "返修": "#F56C6C", "点工": "#3A7BF5", "差价": "#1FA65A" };
+
+/* ================= 工资单：状态 ================= */
+const now = new Date();
+let viewMonth = { y: now.getFullYear(), m: now.getMonth() };
+
+function normRec(r) {
+  const out = Object.assign({}, r);
+  if (!out.id) out.id = 'r' + (out.ts || Date.now()) + Math.random().toString(36).slice(2, 6);
+  if (!out.type) out.type = /^计时/.test(out.title || '') ? 'hour' : 'piece';
+  if (out.type === 'piece') {
+    if (!out.model) out.model = out.title || '';
+    if (out.qty == null) {
+      const m = /(\d+(?:\.\d+)?)/.exec(out.sub || '');
+      out.qty = m ? parseFloat(m[1]) : 0;
+    }
+  }
+  if (out.type === 'hour' && out.hours == null) {
+    const m = /(\d+(?:\.\d+)?)\s*小时/.exec(out.sub || '');
+    out.hours = m ? parseFloat(m[1]) : 0;
+  }
+  return out;
+}
+
+let records = readJSON('wage_records_local', []).map(normRec);
+function saveRecs() {
+  writeJSON('wage_records_local', records);
+  debouncedSaveRecords();
+}
+
+let rates = readJSON('wage_rates_local', null);
+if (!Array.isArray(rates) || !rates.length) {
+  rates = [{ name: '标准计时', rate: 37.5 }, { name: '普通计时', rate: 35 }];
+}
+let rateIdx = 0;
+function saveRates() {
+  writeJSON('wage_rates_local', rates);
+  syncMarkDirty();
+  Store.saveRates(rates)
+    .then(() => syncMarkDone(true))
+    .catch(() => syncMarkDone(false));
+}
+
+/* ================= 月份与汇总 ================= */
+function shiftMonth(d) {
+  let y = viewMonth.y, m = viewMonth.m + d;
+  if (m < 0) { m = 11; y--; }
+  if (m > 11) { m = 0; y++; }
+  viewMonth = { y: y, m: m };
+  renderMonth();
+}
+function goThisMonth() {
+  const d = new Date();
+  viewMonth = { y: d.getFullYear(), m: d.getMonth() };
+  renderMonth();
+}
+function monthRecs() {
+  return records.filter((r) => {
+    const d = new Date(r.ts || 0);
+    return d.getFullYear() === viewMonth.y && d.getMonth() === viewMonth.m;
+  });
+}
+function renderMonth() {
+  $('month-label').textContent = viewMonth.y + '年' + (viewMonth.m + 1) + '月';
+  const d = new Date();
+  const isThis = d.getFullYear() === viewMonth.y && d.getMonth() === viewMonth.m;
+  $('sum-label').textContent = isThis ? '本月合计' : '当月合计';
+
+  const rs = monthRecs();
+  const hourRecs = rs.filter((r) => r.type === 'hour');
+  const pieceRecs = rs.filter((r) => r.type === 'piece');
+  const sum = (arr) => arr.reduce((s, r) => s + (r.amt || 0), 0);
+  const total = sum(rs);
+  const qty = pieceRecs.reduce((s, r) => s + (r.qty || 0) + (r.half || 0), 0);
+
+  $('sum-total').textContent = money(total);
+  $('sum-hour').textContent = money(sum(hourRecs));
+  $('sum-piece').textContent = money(sum(pieceRecs));
+  $('sum-qty').textContent = (Math.round(qty * 100) / 100) + ' 件';
+  $('rec-total').textContent = money(total);
+  $('rec-title').textContent = (viewMonth.m + 1) + '月记录';
+
+  renderPieceSummary(pieceRecs);
+  renderRecords();
+}
+function renderPieceSummary(recs) {
+  const box = $('piece-sum');
+  if (!recs.length) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  const map = {};
+  recs.forEach((r) => {
+    const k = r.model || r.title || '未命名';
+    if (!map[k]) map[k] = { q: 0, a: 0 };
+    map[k].q += (r.qty || 0) + (r.half || 0);
+    map[k].a += (r.amt || 0);
+  });
+  const rows = Object.keys(map)
+    .map((k) => [k, map[k]])
+    .sort((a, b) => b[1].a - a[1].a)
+    .slice(0, 5);
+  box.innerHTML = '<h4>本月计件 TOP 型号</h4>' + rows.map((it) =>
+    '<div class="ps-row"><span>' + esc(it[0]) + '</span><b>' + (Math.round(it[1].q * 100) / 100) + ' 件 · ' + money(it[1].a) + '</b></div>'
+  ).join('');
+  box.style.display = 'block';
+}
+
+/* ================= 记录列表 ================= */
+let recFilter = 'all';
+function setRecFilter(f, el) {
+  recFilter = f;
+  document.querySelectorAll('.rec-filter .chip').forEach((c) => c.classList.remove('on'));
+  el.classList.add('on');
+  renderRecords();
+}
+function timeStr(ts) {
+  const d = new Date(ts || 0);
+  return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+}
+function renderRecords() {
+  const list = $('rec-list');
+  let rs = monthRecs();
+  if (recFilter !== 'all') rs = rs.filter((r) => r.type === recFilter);
+  rs = rs.slice().sort((a, b) => b.ts - a.ts);
+
+  if (!rs.length) {
+    list.innerHTML = '<div class="rec-empty">本月还没有记录，先去上面记一笔吧</div>';
+    return;
+  }
+
+  const groups = [], map = {};
+  rs.forEach((r) => {
+    const d = new Date(r.ts);
+    const key = (d.getMonth() + 1) + '-' + d.getDate();
+    if (!map[key]) {
+      map[key] = {
+        label: (d.getMonth() + 1) + '月' + d.getDate() + '日',
+        week: '周' + '日一二三四五六'[d.getDay()],
+        sum: 0,
+        items: []
+      };
+      groups.push(map[key]);
+    }
+    map[key].items.push(r);
+    map[key].sum += (r.amt || 0);
+  });
+
+  list.innerHTML = groups.map((g) =>
+    '<div class="rec-day"><b>' + g.label + ' ' + g.week + '</b><span>' + money(g.sum) + '</span></div>' +
+    g.items.map((r) =>
+      '<div class="rec-item">' +
+        '<span class="badge ' + r.type + '">' + (r.type === 'hour' ? '时' : '件') + '</span>' +
+        '<div class="info"><b>' + esc(r.title) + '</b><span>' + timeStr(r.ts) + ' · ' + esc(r.sub || '') + '</span></div>' +
+        '<span class="amt">' + money(r.amt) + '</span>' +
+        '<span class="del" data-id="' + r.id + '">删除</span>' +
+      '</div>'
+    ).join('')
+  ).join('');
+
+  list.querySelectorAll('.del').forEach((d) => {
+    d.addEventListener('click', () => {
+      records = records.filter((r) => r.id !== d.dataset.id);
+      saveRecs();
+      renderMonth();
+      toast('已删除');
+    });
+  });
+}
+
+/* ================= 费率档位 ================= */
+let editingRate = -1;
+function curRate() {
+  return rates[rateIdx] ? rates[rateIdx].rate : 0;
+}
+function renderRates() {
+  const box = $('rate-cards');
+  box.innerHTML = rates.map((r, i) =>
+    '<div class="rate-card' + (i === rateIdx ? ' on' : '') + '" data-i="' + i + '">' +
+      '<div class="ops"><span class="op-edit" data-i="' + i + '">✎</span><span class="op-del" data-i="' + i + '">×</span></div>' +
+      '<div class="r-name">' + esc(r.name) + '</div>' +
+      '<div class="r-val">' + r.rate + ' <em>元 / 小时</em></div>' +
+    '</div>'
+  ).join('');
+
+  box.querySelectorAll('.rate-card').forEach((c) => {
+    c.addEventListener('click', (e) => {
+      if (e.target.classList.contains('op-edit') || e.target.classList.contains('op-del')) return;
+      rateIdx = parseInt(c.dataset.i, 10);
+      renderRates();
+      calcHour();
+    });
+  });
+  box.querySelectorAll('.op-edit').forEach((x) => {
+    x.addEventListener('click', (e) => { e.stopPropagation(); openRateForm(parseInt(x.dataset.i, 10)); });
+  });
+  box.querySelectorAll('.op-del').forEach((x) => {
+    x.addEventListener('click', (e) => { e.stopPropagation(); delRate(parseInt(x.dataset.i, 10)); });
+  });
+}
+function openRateForm(i) {
+  editingRate = i;
+  $('rate-form-title').textContent = i >= 0 ? '编辑费率档位' : '新增费率档位';
+  $('rate-name').value = i >= 0 ? rates[i].name : '';
+  $('rate-val').value = i >= 0 ? rates[i].rate : '';
+  $('rate-form').style.display = 'block';
+  $('rate-name').focus();
+}
+function closeRateForm() {
+  editingRate = -1;
+  $('rate-form').style.display = 'none';
+}
+function saveRate() {
+  const name = ($('rate-name').value || '').trim() || '自定义档位';
+  const val = parseFloat($('rate-val').value);
+  if (!val || val <= 0) { toast('请输入正确的时薪'); return; }
+  if (editingRate >= 0) {
+    rates[editingRate] = { name: name, rate: val };
+  } else {
+    rates.push({ name: name, rate: val });
+    rateIdx = rates.length - 1;
+  }
+  saveRates();
+  closeRateForm();
+  renderRates();
+  calcHour();
+  toast('费率已保存');
+}
+function delRate(i) {
+  if (rates.length <= 1) { toast('至少保留一个费率档位'); return; }
+  if (!confirm('删除费率档位「' + rates[i].name + '」？')) return;
+  rates.splice(i, 1);
+  if (rateIdx >= rates.length) rateIdx = rates.length - 1;
+  saveRates();
+  renderRates();
+  calcHour();
+  toast('已删除档位');
+}
+
+/* ================= 计时 ================= */
+function calcHour() {
+  const h = parseFloat($('hour-input').value) || 0;
+  $('hour-result').textContent = money(h * curRate());
+}
+function addHour() {
+  const h = parseFloat($('hour-input').value);
+  if (!h || h <= 0) { toast('请先输入工时数'); return; }
+  const rate = curRate();
+  const d = new Date();
+  records.unshift({
+    id: 'r' + Date.now() + Math.random().toString(36).slice(2, 6),
+    type: 'hour',
+    title: rates[rateIdx] ? rates[rateIdx].name : '计时',
+    sub: h + ' 小时 × ' + rate + ' 元/时',
+    hours: h,
+    rate: rate,
+    amt: h * rate,
+    ts: d.getTime()
+  });
+  saveRecs();
+  viewMonth = { y: d.getFullYear(), m: d.getMonth() };
+  renderMonth();
+  $('hour-input').value = '';
+  $('hour-result').textContent = '¥0.00';
+  toast('已记录 ' + money(h * rate));
+}
+
+/* ================= 计件 ================= */
+let curPiece = null;
+let showingAll = false;
+const COLLAPSED = 12;
+function renderPrice(filter) {
+  const f = (filter || '').trim().toLowerCase();
+
+  // 双路检索：型号名 includes  OR  单价精确/前缀匹配
+  let list;
+  if (!f) {
+    list = prices.map((x, i) => ({ x: x, i: i }));
+  } else {
+    list = prices.map((x, i) => ({ x: x, i: i })).filter((o) => {
+      // 1) 型号名 / 标签 包含
+      if (o.x.m.toLowerCase().includes(f)) return true;
+      if (o.x.t && o.x.t.toLowerCase().includes(f)) return true;
+      // 2) 单价：输入是数字（含小数）时，做精确相等或前缀匹配（输入 1.9 能命中 1.9 / 1.95）
+      if (/^\d+(\.\d*)?$/.test(f)) {
+        const ps = String(o.x.p);
+        if (ps === f || ps.startsWith(f)) return true;
+      }
+      return false;
+    });
+  }
+
+  $('price-count').textContent = f
+    ? '命中 ' + list.length + ' 个型号（搜：' + filter.trim() + '）'
+    : '共 ' + list.length + ' 个型号（已按名称去重 · 云端可编辑）';
+
+  const body = $('price-body');
+  body.innerHTML = list.map((o) =>
+    '<div class="pt-row' + (curPiece && curPiece.idx === o.i ? ' sel' : '') + '" data-idx="' + o.i + '">' +
+      '<div class="model">' + esc(o.x.m) + '</div>' +
+      '<div class="price">¥' + o.x.p + '<em> /件</em></div>' +
+      '<div><span class="pt-tag" style="color:' + (typeColor[o.x.t] || '#666') + '">' + o.x.t + '</span></div>' +
+    '</div>'
+  ).join('');
+
+  const more = $('price-more');
+  more.style.display = 'none';  // 默认全部展示，不再折叠
+
+  body.querySelectorAll('.pt-row').forEach((row) => {
+    row.addEventListener('click', () => {
+      const idx = parseInt(row.dataset.idx, 10);
+      curPiece = { idx: idx, m: prices[idx].m, p: prices[idx].p };
+      body.querySelectorAll('.pt-row').forEach((r) => r.classList.remove('sel'));
+      row.classList.add('sel');
+      $('piece-input-box').style.display = 'block';
+      $('piece-model-label').textContent = '已选：' + curPiece.m + '（¥' + curPiece.p + '/件）';
+      $('piece-qty').focus();
+      calcPiece();
+    });
+  });
+}
+/* 新增 / 删除型号（云端单价表） */
+function addPrice() {
+  const m = (prompt('型号 / 名称：') || '').trim();
+  if (!m) return;
+  const p = parseFloat(prompt('单价（元 / 件）：') || '');
+  if (!p || p <= 0) { toast('单价需大于 0'); return; }
+  const t = (prompt('标签（正常 / 退镀 / 返修 / 点工 / 差价），回车默认「正常」：') || '').trim() || '正常';
+  prices.push({ m: m, p: p, t: t });
+  savePrices();
+  renderPrice('');
+  toast('已新增：' + m);
+}
+function delPrice() {
+  if (!curPiece) { toast('请先点选要删除的型号'); return; }
+  if (!confirm('删除型号「' + prices[curPiece.idx].m + '」？')) return;
+  prices.splice(curPiece.idx, 1);
+  curPiece = null;
+  $('piece-input-box').style.display = 'none';
+  savePrices();
+  renderPrice('');
+  toast('已删除');
+}
+function savePrices() {
+  writeJSON('wage_prices_local', prices);
+  syncMarkDirty();
+  Store.savePrices(prices)
+    .then(() => syncMarkDone(true))
+    .catch(() => syncMarkDone(false));
+}
+function resetPrices() {
+  if (!confirm('单价表恢复出厂 73 条（你改过的会被覆盖）？')) return;
+  prices = DEFAULT_PRICES.slice();
+  savePrices();
+  renderPrice('');
+  toast('已恢复出厂单价表');
+}
+function showAllPrices() {
+  showingAll = true;
+  renderPrice($('price-filter').value);
+}
+function calcPiece() {
+  if (!curPiece) return;
+  const q = parseFloat($('piece-qty').value) || 0;
+  const half = parseFloat($('piece-half').value) || 0;
+  $('piece-result').textContent = money(q * curPiece.p + half * curPiece.p * 0.5);
+}
+function addPiece() {
+  if (!curPiece) { toast('请先在下面表格里点选一个型号'); return; }
+  const q = parseFloat($('piece-qty').value);
+  const half = parseFloat($('piece-half').value) || 0;
+  if (!q || q <= 0) { toast('请输入合格数量'); return; }
+  const amt = q * curPiece.p + half * curPiece.p * 0.5;
+  const d = new Date();
+  records.unshift({
+    id: 'r' + Date.now() + Math.random().toString(36).slice(2, 6),
+    type: 'piece',
+    title: curPiece.m,
+    model: curPiece.m,
+    sub: '合格 ' + q + ' 件' + (half ? ' · 半价 ' + half + ' 件' : '') + ' · ¥' + curPiece.p + '/件',
+    qty: q,
+    half: half,
+    price: curPiece.p,
+    amt: amt,
+    ts: d.getTime()
+  });
+  saveRecs();
+  viewMonth = { y: d.getFullYear(), m: d.getMonth() };
+  renderMonth();
+  $('piece-qty').value = '';
+  $('piece-half').value = '';
+  $('piece-result').textContent = '¥0.00';
+  toast('已记录 ' + money(amt));
+}
+
+/* ================= 导出 / 清空 ================= */
+function buildCSV(rs) {
+  const head = ['日期', '时间', '类型', '项目', '数量', '单价', '金额'];
+  const rows = rs.map((r) => {
+    const d = new Date(r.ts);
+    return [
+      d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()),
+      pad2(d.getHours()) + ':' + pad2(d.getMinutes()),
+      r.type === 'hour' ? '计时' : '计件',
+      r.title || '',
+      r.type === 'hour' ? (r.hours || '') : (r.qty || ''),
+      r.type === 'hour' ? (r.rate || '') : (r.price || ''),
+      (r.amt || 0).toFixed(2)
+    ];
+  });
+  return '\ufeff' + [head].concat(rows)
+    .map((line) => line.map((c) => '"' + String(c).replace(/"/g, '""') + '"').join(','))
+    .join('\r\n');
+}
+function download(filename, text) {
+  const blob = new Blob([text], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+}
+function exportCSV() {
+  const rs = monthRecs().slice().sort((a, b) => a.ts - b.ts);
+  if (!rs.length) { toast('本月没有可导出的记录'); return; }
+  download('工资单_' + viewMonth.y + '-' + pad2(viewMonth.m + 1) + '.csv', buildCSV(rs));
+  toast('已导出 ' + rs.length + ' 条记录');
+}
+function exportAll() {
+  const rs = records.slice().sort((a, b) => a.ts - b.ts);
+  if (!rs.length) { toast('还没有任何记录'); return; }
+  const d = new Date();
+  download('工资单_全部_' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '.csv', buildCSV(rs));
+  toast('已导出 ' + rs.length + ' 条记录');
+}
+function clearMonth() {
+  const rs = monthRecs();
+  if (!rs.length) { toast('本月没有记录'); return; }
+  if (!confirm('确定清空 ' + viewMonth.y + '年' + (viewMonth.m + 1) + '月 的 ' + rs.length + ' 条记录？此操作不可恢复。')) return;
+  records = records.filter((r) => {
+    const d = new Date(r.ts || 0);
+    return !(d.getFullYear() === viewMonth.y && d.getMonth() === viewMonth.m);
+  });
+  saveRecs();
+  renderMonth();
+  toast('已清空本月记录');
+}
+
+/* ================= 计件/计时切换 ================= */
+function switchWage(which, el) {
+  document.querySelectorAll('.wage-tabs .wt').forEach((t) => t.classList.remove('on'));
+  el.classList.add('on');
+  document.querySelectorAll('.wage-panel').forEach((p) => p.classList.remove('active'));
+  $('panel-' + which).classList.add('active');
+}
+
+/* ================= 工具索引 / 首页搜索 ================= */
+const TOOLS = [
+  { n: '查排名', i: '排', c: '#FF5000', cat: '淘宝 · 运营', page: 'taobao' },
+  { n: '关键词挖掘', i: '词', c: '#3A7BF5', cat: '淘宝 · 数据分析', page: 'taobao' },
+  { n: '宝贝采集', i: '采', c: '#9B59B6', cat: '淘宝 · 内容创作', page: 'taobao' },
+  { n: '标题优化', i: '题', c: '#1FA65A', cat: '淘宝 · 运营', page: 'taobao' },
+  { n: '差评监测', i: '差', c: '#E67E22', cat: '淘宝 · 客服管理', page: 'taobao' },
+  { n: '竞品分析', i: '竞', c: '#E74C3C', cat: '淘宝 · 数据分析', page: 'taobao' },
+  { n: '流量分析', i: '流', c: '#16A085', cat: '淘宝 · 数据分析', page: 'taobao' },
+  { n: '详情生成', i: '详', c: '#34495E', cat: '淘宝 · 内容创作', page: 'taobao' },
+  { n: '计时结算', i: '时', c: '#1FA65A', cat: '工资单', page: 'wage', panel: 'hour' },
+  { n: '计件结算', i: '件', c: '#3A7BF5', cat: '工资单', page: 'wage', panel: 'piece' },
+  { n: '工资汇总 / 导出', i: '薪', c: '#FF5000', cat: '工资单', page: 'wage', panel: 'hour' }
+];
+function onSearch(q) {
+  const box = $('search-results');
+  const kw = (q || '').trim().toLowerCase();
+  $('search-clr').classList.toggle('show', !!kw);
+  if (!kw) { box.classList.remove('show'); box.innerHTML = ''; return; }
+
+  const hits = TOOLS.filter((t) => t.n.toLowerCase().includes(kw) || t.cat.toLowerCase().includes(kw));
+  box.innerHTML = hits.length
+    ? hits.map((t) =>
+        '<div class="sr-item" data-page="' + t.page + '" data-panel="' + (t.panel || '') + '">' +
+          '<span class="sico" style="background:' + t.c + '">' + t.i + '</span>' +
+          '<span class="sname">' + esc(t.n) + '</span>' +
+          '<span class="scat">' + esc(t.cat) + '</span>' +
+        '</div>'
+      ).join('')
+    : '<div class="sr-empty">没有找到「' + esc(q.trim()) + '」相关工具</div>';
+  box.classList.add('show');
+
+  box.querySelectorAll('.sr-item').forEach((it) => {
+    it.addEventListener('click', () => openTool(it.dataset.page, it.dataset.panel));
+  });
+}
+function clearSearch() {
+  $('home-search').value = '';
+  $('search-clr').classList.remove('show');
+  $('search-results').classList.remove('show');
+  $('search-results').innerHTML = '';
+}
+function openTool(page, panel) {
+  clearSearch();
+  if (page === 'taobao') {
+    openPage('taobao', '淘宝工具箱');
+  } else {
+    openPage('wage', '工资单');
+    const tabs = document.querySelectorAll('.wage-tabs .wt');
+    switchWage(panel === 'piece' ? 'piece' : 'hour', panel === 'piece' ? tabs[1] : tabs[0]);
+  }
+}
+function toolTap(name) {
+  toast(name + '：原型暂未接入');
+}
+function filterTools(cat, el) {
+  el.parentNode.querySelectorAll('.chip').forEach((c) => c.classList.remove('on'));
+  el.classList.add('on');
+  let shown = 0;
+  document.querySelectorAll('#tool-grid .g').forEach((g) => {
+    const hit = (cat === '全部' || g.dataset.cat === cat);
+    g.style.display = hit ? '' : 'none';
+    if (hit) shown++;
+  });
+  $('tool-empty').style.display = shown ? 'none' : 'block';
+}
+
+/* ================= 发现页 ================= */
+function inMonth(ts, y, m) {
+  const d = new Date(ts || 0);
+  return d.getFullYear() === y && d.getMonth() === m;
+}
+function renderFind() {
+  const d = new Date();
+  const cur = records.filter((r) => inMonth(r.ts, d.getFullYear(), d.getMonth()));
+  const total = cur.reduce((s, r) => s + (r.amt || 0), 0);
+  const qty = cur.filter((r) => r.type === 'piece').reduce((s, r) => s + (r.qty || 0) + (r.half || 0), 0);
+
+  const map = {};
+  cur.filter((r) => r.type === 'piece').forEach((r) => {
+    const k = r.model || r.title || '未命名';
+    if (!map[k]) map[k] = { q: 0, a: 0 };
+    map[k].q += (r.qty || 0) + (r.half || 0);
+    map[k].a += (r.amt || 0);
+  });
+  const top = Object.keys(map).map((k) => [k, map[k]]).sort((a, b) => b[1].a - a[1].a).slice(0, 3);
+  const recent = records.slice().sort((a, b) => b.ts - a.ts).slice(0, 3);
+
+  let html = '<div class="sec-title">本月概览</div>' +
+    '<div class="sum-wrap" style="margin:0 20px">' +
+      '<div class="sum-top"><span class="lbl">' + (d.getMonth() + 1) + '月已记录</span><b>' + money(total) + '</b></div>' +
+      '<div class="sum-sub">' +
+        '<div><span>记录条数</span><b>' + cur.length + '</b></div>' +
+        '<div><span>计件数量</span><b>' + (Math.round(qty * 100) / 100) + '</b></div>' +
+        '<div><span>日均</span><b>' + money(total / (d.getDate() || 1)) + '</b></div>' +
+      '</div>' +
+    '</div>';
+
+  html += '<div class="sec-title">计件 TOP 型号</div><div class="feed">' +
+    (top.length
+      ? top.map((it) => '<div class="feed-item"><b>' + esc(it[0]) + '</b><span>' + (Math.round(it[1].q * 100) / 100) + ' 件 · ' + money(it[1].a) + '</span></div>').join('')
+      : '<div class="feed-item"><b>暂无计件记录</b><span>去工资单记一笔，这里会自动汇总</span></div>') +
+    '</div>';
+
+  html += '<div class="sec-title">最近记录</div><div class="feed">' +
+    (recent.length
+      ? recent.map((r) => '<div class="feed-item"><b>' + esc(r.title) + '</b><span>' + (new Date(r.ts).getMonth() + 1) + '月' + new Date(r.ts).getDate() + '日 ' + timeStr(r.ts) + ' · ' + money(r.amt) + '</span></div>').join('')
+      : '<div class="feed-item"><b>还没有记录</b><span>计时 / 计件记账后显示在这里</span></div>') +
+    '</div>';
+
+  html += '<div class="sec-title">快捷入口</div><div class="quick">' +
+    '<div class="q" onclick="openTool(\'wage\',\'hour\')">计时记账</div>' +
+    '<div class="q" onclick="openTool(\'wage\',\'piece\')">计件记账</div>' +
+    '<div class="q" onclick="openTool(\'wage\',\'hour\')">月度汇总</div>' +
+    '<div class="q" onclick="switchTabBy(\'me\')">数据导出</div>' +
+    '</div>';
+
+  html += '<div class="sec-title">工具动态</div><div class="feed">' +
+    '<div class="feed-item"><b>工资单支持自定义费率<em>本次</em></b><span>计时档位可自行增删改，改完立即生效</span></div>' +
+    '<div class="feed-item"><b>月度汇总与 CSV 导出<em>本次</em></b><span>按月份查看收入、件数与每日小计，一键导出表格</span></div>' +
+    '<div class="feed-item"><b>计件单价表 73 个型号</b><span>已按名称去重，支持型号搜索与半价数量计算</span></div>' +
+    '</div>';
+
+  $('find-body').innerHTML = html;
+}
+
+/* ================= 会员页 ================= */
+const PLANS = [
+  { id: 'free', name: '免费版', price: '¥0', unit: '', desc: '本地记账足够用',
+    rights: [['计时 / 计件记账', 1], ['73 个型号单价表', 1], ['月度汇总与 CSV 导出', 1], ['云端同步', 0], ['多设备同步', 0], ['自定义工价表', 0]] },
+  { id: 'pro', name: '专业版', price: '¥9', unit: '/ 月', desc: '工价表自定义 + 云同步',
+    rights: [['计时 / 计件记账', 1], ['73 个型号单价表', 1], ['月度汇总与 CSV 导出', 1], ['云端同步', 1], ['多设备同步', 1], ['自定义工价表', 1]] }
+];
+function getPlan() {
+  return localStorage.getItem(LS_PLAN_KEY) === 'pro' ? 'pro' : 'free';
+}
+function renderVip() {
+  const cur = getPlan();
+  const p = PLANS.filter((x) => x.id === cur)[0];
+  $('vip-hero').innerHTML =
+    '<div class="vh-t">当前方案</div><b>' + p.name + '</b>' +
+    '<span>' + (cur === 'pro' ? '已解锁全部权益（原型演示，未扣费）' : '升级专业版可自定义工价表并跨设备同步') + '</span>';
+
+  $('vip-plans').innerHTML = PLANS.map((x) =>
+    '<div class="plan' + (x.id === cur ? ' on' : '') + '" data-plan="' + x.id + '">' +
+      '<div class="p-t">' + x.name + '</div>' +
+      '<div class="p-p">' + x.price + ' <em>' + x.unit + '</em></div>' +
+      '<ul>' + x.rights.slice(0, 3).map((r) => '<li>' + r[0] + '</li>').join('') + '</ul>' +
+    '</div>'
+  ).join('');
+  $('vip-plans').querySelectorAll('.plan').forEach((el) => {
+    el.addEventListener('click', () => setPlan(el.dataset.plan));
+  });
+
+  const rights = {};
+  PLANS.forEach((x) => x.rights.forEach((r) => { rights[r[0]] = rights[r[0]] || {}; rights[r[0]][x.id] = r[1]; }));
+  $('vip-rights').innerHTML = Object.keys(rights).map((k) =>
+    '<div class="ri"><span>' + k + '</span><em class="' + (rights[k][cur] ? '' : 'off') + '">' +
+      (rights[k][cur] ? '已开通' : '未开通') + '</em></div>'
+  ).join('');
+}
+function setPlan(id) {
+  localStorage.setItem(LS_PLAN_KEY, id);
+  renderVip();
+  toast(id === 'pro' ? '已切换到专业版（演示）' : '已切换回免费版');
+}
+
+/* ================= 我的页 ================= */
+function monthSum(y, m) {
+  return records.filter((r) => inMonth(r.ts, y, m)).reduce((s, r) => s + (r.amt || 0), 0);
+}
+function renderMe() {
+  const d = new Date();
+  const cur = monthSum(d.getFullYear(), d.getMonth());
+  const prevDate = new Date(d.getFullYear(), d.getMonth() - 1, 1);
+  const prev = monthSum(prevDate.getFullYear(), prevDate.getMonth());
+  const all = records.reduce((s, r) => s + (r.amt || 0), 0);
+
+  $('me-stats').innerHTML =
+    '<div><b class="hl">' + money(cur) + '</b><span>本月工资</span></div>' +
+    '<div><b>' + money(prev) + '</b><span>上月工资</span></div>' +
+    '<div><b>' + money(all) + '</b><span>累计收入</span></div>';
+  $('me-rate-count').textContent = rates.length + ' 档';
+  $('me-device-id').textContent = deviceId;
+  updateSyncBadge();
+}
+function syncNow() {
+  syncState.online = 'pending';
+  updateSyncBadge();
+  Promise.all([Store.saveRecords(records), Store.saveRates(rates)])
+    .then(() => bootCloud())
+    .catch(() => syncMarkDone(false));
+}
+function goWage() { openPage('wage', '工资单'); }
+function switchTabBy(p) {
+  const el = document.querySelector('.tabbar .t[data-p="' + p + '"]');
+  switchTab(p, el);
+}
+function resetRates() {
+  if (!confirm('恢复默认费率档位（37.5 / 35 元每小时）？已保存的自定义档位会被清除。')) return;
+  rates = [{ name: '标准计时', rate: 37.5 }, { name: '普通计时', rate: 35 }];
+  rateIdx = 0;
+  saveRates();
+  renderRates();
+  calcHour();
+  renderMe();
+  toast('已恢复默认费率');
+}
+function clearAll() {
+  if (!records.length && !rates.length) { toast('没有数据可清空'); return; }
+  if (!confirm('清空全部记录并恢复默认费率（含云端）？此操作不可恢复。')) return;
+  records = [];
+  saveRecs();
+  rates = [{ name: '标准计时', rate: 37.5 }, { name: '普通计时', rate: 35 }];
+  rateIdx = 0;
+  saveRates();
+  renderRates();
+  renderMonth();
+  renderMe();
+  clearSearch();
+  toast('已清空全部数据');
+}
+function changeDevice() {
+  const id = (prompt('输入设备 ID（同账号多设备填同一个 ID 即可取到同一组云端数据）：', deviceId) || '').trim();
+  if (!id) return;
+  if (!/^[A-Za-z0-9_-]{4,32}$/.test(id)) { toast('ID 需为 4-32 位字母/数字/横线'); return; }
+  if (id === deviceId) return;
+  deviceId = id;
+  writeJSON(LS_DEV, deviceId);
+  toast('已切换设备 ID，正在拉取云端…');
+  bootCloud();
+}
+
+/* 启动时从云端拉数据 */
+async function bootCloud() {
+  syncState.online = 'pending';
+  updateSyncBadge();
+  try {
+    const { records: rec, rates: rt, prices: pr } = await Store.loadAll();
+    if (Array.isArray(rec)) {
+      const cloudIds = new Set(rec.map((r) => r.id));
+      const localOnly = records.filter((r) => !cloudIds.has(r.id));
+      records = rec.map(normRec).concat(localOnly);
+      writeJSON('wage_records_local', records);
+      if (localOnly.length) debouncedSaveRecords();
+    }
+    if (Array.isArray(rt) && rt.length) {
+      rates = rt;
+      writeJSON('wage_rates_local', rates);
+    }
+    if (Array.isArray(pr) && pr.length) {
+      prices = pr;
+      writeJSON('wage_prices_local', prices);
+    } else {
+      // 首次上云：把出厂 73 条单价表推到云端，之后多设备都从这里读
+      savePrices();
+    }
+    syncState.loaded = true;
+    syncState.online = 'ok';
+    updateSyncBadge();
+    renderRates();
+    renderPrice('');
+    renderMonth();
+    renderMe();
+  } catch (e) {
+    syncState.online = 'error';
+    updateSyncBadge();
+  }
+}
+
+/* ================= 初始化 ================= */
+renderRates();
+renderPrice('');
+renderMonth();
+renderMe();
+bootCloud();
+</script>
+</body>
+</html>
