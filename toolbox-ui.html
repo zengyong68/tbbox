@@ -356,7 +356,7 @@
   <div class="grid" id="tool-grid">
     <div class="g" data-cat="运营" onclick="toolTap('查排名')"><div class="ico" style="background:#FF5000">排</div><span>查排名</span></div>
     <div class="g" data-cat="数据分析" onclick="toolTap('关键词挖掘')"><div class="ico" style="background:#3A7BF5">词</div><span>关键词挖掘</span></div>
-    <div class="g" data-cat="内容创作" onclick="toolTap('宝贝采集')"><div class="ico" style="background:#9B59B6">采</div><span>宝贝采集</span></div>
+    <div class="g" data-cat="内容创作" onclick="openCollector()"><div class="ico" style="background:#9B59B6">采</div><span>宝贝采集</span></div>
     <div class="g" data-cat="运营" onclick="toolTap('标题优化')"><div class="ico" style="background:#1FA65A">题</div><span>标题优化</span></div>
     <div class="g" data-cat="客服管理" onclick="toolTap('差评监测')"><div class="ico" style="background:#E67E22">差</div><span>差评监测</span></div>
     <div class="g" data-cat="数据分析" onclick="toolTap('竞品分析')"><div class="ico" style="background:#E74C3C">竞</div><span>竞品分析</span></div>
@@ -1651,6 +1651,111 @@ function renderCalendar(y, m) {
   }
   html += '</div>';
   return html;
+}
+
+/* ===== 宝贝采集（淘宝 → 淘宝） ===== */
+function openCollector() {
+  const list = readJSON('collect_items', []);
+  openLifeModal('<div class="lm-title">📦 宝贝采集 <span class="lm-close" onclick="closeLifeModal()">×</span></div>' +
+    '<p style="font-size:12px;color:var(--text-3);line-height:1.6;margin:0 0 10px">把淘宝商品链接粘贴到下面，解析出标题、价格、主图，存到你的采集箱。支持 item.taobao.com / detail.tmall.com / mobile 短链。</p>' +
+    '<textarea id="collect-url" placeholder="粘贴淘宝链接，如：https://item.taobao.com/item.htm?id=123456" style="width:100%;min-height:60px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:13px;box-sizing:border-box"></textarea>' +
+    '<button class="btn-primary" style="margin:10px 0 0" onclick="doCollect()">🔍 解析并采集</button>' +
+    '<div id="collect-result" style="margin-top:12px"></div>' +
+    '<div class="sec-title" style="margin:16px 0 8px">采集箱（' + list.length + '）</div>' +
+    (list.length
+      ? list.slice().reverse().map((it) =>
+          '<div class="movie-card" style="margin:0 0 8px">' +
+            '<div class="movie-poster" style="background:linear-gradient(135deg,#9B59B6,#B370C9);font-size:14px">' + (it.title ? it.title.charAt(0) : '?') + '</div>' +
+            '<div class="movie-info"><h4>' + esc(it.title || '未命名') + '</h4>' +
+            '<div class="meta">¥' + (it.price || '?') + ' · ' + (it.itemId || '?') + '</div>' +
+            '<div class="desc">' + (it.note || '') + '</div>' +
+            '<div style="margin-top:6px"><a href="' + (it.url || '#') + '" target="_blank" style="color:var(--brand);font-size:12px">打开原链接</a> · <span style="color:#E74C3C;font-size:12px;cursor:pointer" onclick="delCollect(\'' + it.id + '\')">删除</span></div>' +
+            '</div></div>'
+        ).join('')
+      : '<div style="font-size:12px;color:var(--text-3);text-align:center;padding:16px 0">采集箱是空的</div>'));
+}
+
+function parseItemId(url) {
+  if (!url) return null;
+  const m = url.match(/[?&]id=(\d+)/);
+  if (m) return m[1];
+  const m2 = url.match(/\/(\d{6,})\.html/);
+  if (m2) return m2[1];
+  const m3 = url.match(/(\d{9,12})/);
+  if (m3) return m3[1];
+  return null;
+}
+
+async function doCollect() {
+  const url = $('collect-url').value.trim();
+  const itemId = parseItemId(url);
+  if (!itemId) {
+    $('collect-result').innerHTML = '<div style="color:#E74C3C;font-size:12px;padding:8px 0">没识别到商品 ID，确认是淘宝链接再试</div>';
+    return;
+  }
+  $('collect-result').innerHTML = '<div style="color:var(--text-3);font-size:12px;padding:8px 0">⏳ 正在解析商品 ID ' + itemId + ' …</div>';
+
+  // 真实请求：淘宝移动端详情接口（部分公开字段可拿）
+  let title = '', price = '';
+  try {
+    const r = await fetch('https://h5api.m.goofish.com/h5/mtop.taobao.pcdetail.data.get/1.0/?data={"itemNumId":"' + itemId + '"}', { mode: 'cors' });
+    if (r.ok) {
+      const j = await r.json();
+      if (j?.data?.title) title = j.data.title;
+      if (j?.data?.price) price = j.data.price;
+    }
+  } catch (e) { /* CORS 被拦 */ }
+
+  // 兜底：用页面 meta 抓取（公开网页）
+  if (!title) {
+    try {
+      const proxy = 'https://api.allorigins.win/raw?url=' + encodeURIComponent('https://item.taobao.com/item.htm?id=' + itemId);
+      const r2 = await fetch(proxy);
+      if (r2.ok) {
+        const html = await r2.text();
+        const tm = html.match(/<meta\s+property="og:title"\s+content="([^"]+)"/) || html.match(/<title>([^<]+)<\/title>/);
+        if (tm) title = tm[1].replace(/_淘宝.*$/, '').replace(/[_\-\s]*淘宝.*$/, '').trim();
+        const pm = html.match(/¥\s?(\d+(?:\.\d{1,2})?)/);
+        if (pm) price = pm[1];
+      }
+    } catch (e) { /* 抓不到 */ }
+  }
+
+  // 最后兜底：用 itemId 当标题（保证能存）
+  if (!title) title = '商品 ' + itemId;
+  if (!price) price = '?';
+
+  const list = readJSON('collect_items', []);
+  const item = {
+    id: 'c' + Date.now(),
+    itemId: itemId,
+    title: title,
+    price: price,
+    url: url,
+    note: '采集于 ' + lifeNow(),
+    ts: Date.now()
+  };
+  list.push(item);
+  writeJSON('collect_items', list);
+
+  $('collect-result').innerHTML =
+    '<div style="background:var(--bg);border-radius:10px;padding:10px;margin-top:8px">' +
+      '<b style="font-size:13px">' + esc(title) + '</b><br>' +
+      '<span style="color:#E6A23C;font-weight:700">¥' + price + '</span>' +
+      '<span style="color:var(--text-3);font-size:11px;margin-left:8px">ID: ' + itemId + '</span>' +
+    '</div>';
+
+  toast('已采集到采集箱');
+  setTimeout(() => openCollector(), 800);
+}
+
+function delCollect(id) {
+  if (!confirm('删除这条采集？')) return;
+  let list = readJSON('collect_items', []);
+  list = list.filter((it) => it.id !== id);
+  writeJSON('collect_items', list);
+  toast('已删除');
+  openCollector();
 }
 
 /* ================= 会员页 ================= */
