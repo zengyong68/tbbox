@@ -73,6 +73,62 @@
   .work-pane{display:none}
   .work-pane.active{display:block}
 
+  /* ===== 生活 Tab ===== */
+  .life-hero{margin:14px 20px 0;padding:16px 18px;border-radius:16px;background:linear-gradient(135deg,#6366F1,#8B5CF6);color:#fff}
+  .life-hero .lt{font-size:11px;opacity:.85;letter-spacing:2px}
+  .life-hero .ld{font-size:20px;font-weight:700;margin-top:4px}
+  .life-hero .ld small{font-size:12px;font-weight:400;opacity:.85;margin-left:6px}
+  .life-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 20px 0}
+  .life-cell{background:var(--card);border-radius:14px;padding:14px 10px;text-align:center;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.04);transition:transform .1s}
+  .life-cell:active{transform:scale(.96)}
+  .life-cell .li{width:38px;height:38px;margin:0 auto 6px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:19px;color:#fff}
+  .life-cell .ln{font-size:12px;color:var(--text-1);font-weight:600}
+  .life-cell .ls{font-size:10px;color:var(--text-3);margin-top:2px}
+
+  /* 影视卡 */
+  .movie-card{margin:12px 20px 0;background:var(--card);border-radius:14px;padding:14px;display:flex;gap:12px}
+  .movie-poster{width:64px;height:90px;border-radius:8px;flex-shrink:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:24px;font-weight:700}
+  .movie-info{flex:1;min-width:0}
+  .movie-info h4{font-size:14px;margin:0 0 4px}
+  .movie-info .meta{font-size:11px;color:var(--text-3);margin-bottom:6px}
+  .movie-info .desc{font-size:12px;color:var(--text-2);line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+  /* 音乐条 */
+  .music-bar{margin:12px 20px 0;background:var(--card);border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:12px}
+  .music-bar .cover{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#F56C6C,#E6A23C);display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px}
+  .music-bar .meta{flex:1;min-width:0}
+  .music-bar .meta b{font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .music-bar .meta span{font-size:11px;color:var(--text-3)}
+  .music-bar .ctl{width:36px;height:36px;border-radius:50%;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px}
+
+  /* 记事本 */
+  .note-list{margin:12px 20px 0}
+  .note-item{background:var(--card);border-radius:12px;padding:12px 14px;margin-bottom:8px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+  .note-item .nt{font-size:13px;font-weight:600;color:var(--text-1)}
+  .note-item .nb{font-size:12px;color:var(--text-2);margin-top:4px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+  .note-item .nm{font-size:10px;color:var(--text-3);margin-top:6px}
+  .note-item .nd{float:right;cursor:pointer;color:#E74C3C;font-size:11px}
+
+  /* 倒计时 */
+  .cd-card{margin:12px 20px 0;background:linear-gradient(135deg,#FF5000,#FF7A3D);color:#fff;border-radius:16px;padding:16px 18px}
+  .cd-card .ct{font-size:12px;opacity:.9}
+  .cd-card .cd{font-size:34px;font-weight:800;margin-top:4px;letter-spacing:1px}
+  .cd-card .cd small{font-size:14px;font-weight:400;opacity:.85;margin-left:6px}
+  .cd-card .cs{font-size:11px;opacity:.85;margin-top:6px}
+
+  /* 番茄钟 */
+  .pomo-card{margin:12px 20px 0;background:var(--card);border-radius:16px;padding:18px;text-align:center}
+  .pomo-time{font-size:46px;font-weight:800;color:var(--brand);font-variant-numeric:tabular-nums}
+  .pomo-label{font-size:12px;color:var(--text-3);margin:4px 0 14px}
+  .pomo-btns{display:flex;gap:10px;justify-content:center}
+
+  /* 生活弹窗（通用） */
+  .life-modal{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;display:none;align-items:flex-end;justify-content:center}
+  .life-modal.show{display:flex}
+  .life-modal .lm-body{background:#fff;width:100%;max-width:480px;border-radius:18px 18px 0 0;padding:18px 20px 24px;max-height:80vh;overflow:auto}
+  .life-modal .lm-title{font-size:15px;font-weight:700;margin-bottom:12px}
+  .life-modal .lm-close{float:right;cursor:pointer;color:var(--text-3);font-size:20px;line-height:1}
+
   /* ===== 工资单 ===== */
   .month-bar{display:flex;align-items:center;justify-content:center;gap:16px;margin:14px 20px 0}
   .month-bar .mb-nav{width:32px;height:32px;border-radius:50%;background:var(--card);display:flex;align-items:center;justify-content:center;font-size:18px;color:var(--text-2);cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.05);user-select:none}
@@ -1253,63 +1309,348 @@ function filterTools(cat, el) {
   $('tool-empty').style.display = shown ? 'none' : 'block';
 }
 
-/* ================= 发现页 ================= */
-function inMonth(ts, y, m) {
-  const d = new Date(ts || 0);
-  return d.getFullYear() === y && d.getMonth() === m;
-}
-function renderFind() {
+/* ================= 生活 Tab ================= */
+const LIFE_TOOLS = [
+  { id: 'movie', name: '影视', icon: '🎬', color: 'linear-gradient(135deg,#E74C3C,#F56C6C)', desc: '热门推荐', act: 'openLife("movie")' },
+  { id: 'music', name: '音乐', icon: '🎵', color: 'linear-gradient(135deg,#E6A23C,#F0C040)', desc: '今日推荐', act: 'openLife("music")' },
+  { id: 'note', name: '记事本', icon: '📝', color: 'linear-gradient(135deg,#1FA65A,#3DCE7A)', desc: '随手记', act: 'openLife("note")' },
+  { id: 'countdown', name: '倒计时', icon: '⏰', color: 'linear-gradient(135deg,#3A7BF5,#5C9DFF)', desc: '重要日子', act: 'openLife("countdown")' },
+  { id: 'pomo', name: '番茄钟', icon: '🍅', color: 'linear-gradient(135deg,#FF5000,#FF7A3D)', desc: '专注25分钟', act: 'openLife("pomo")' },
+  { id: 'calc', name: '计算器', icon: '🧮', color: 'linear-gradient(135deg,#9B59B6,#B370C9)', desc: '速算', act: 'openLife("calc")' },
+  { id: 'weather', name: '天气', icon: '🌤', color: 'linear-gradient(135deg,#16A085,#3DCEAA)', desc: '本地', act: 'openLife("weather")' },
+  { id: 'calendar', name: '日历', icon: '📅', color: 'linear-gradient(135deg,#34495E,#5D6D7E)', desc: '本月', act: 'openLife("calendar")' },
+  { id: 'more', name: '更多', icon: '⋯', color: 'linear-gradient(135deg,#7F8C8D,#95A5A6)', desc: '即将上线', act: 'toast("更多工具即将上架")' }
+];
+
+const MOVIES = [
+  { name: '流浪地球 3', year: '2026', rate: '9.4', genre: '科幻 / 灾难', desc: '太阳即将毁灭，人类带着地球一起逃离太阳系，寻找新家园。', color: 'linear-gradient(135deg,#3A7BF5,#16A085)' },
+  { name: '长安三万里 2', year: '2026', rate: '8.9', genre: '动画 / 历史', desc: '李白、杜甫等诗人的人生画卷，唐诗与盛唐气象再次降临银幕。', color: 'linear-gradient(135deg,#E6A23C,#E74C3C)' },
+  { name: '热辣滚烫 2', year: '2026', rate: '8.5', genre: '喜剧 / 励志', desc: '一个普通女孩重拾拳击梦想，再次燃爆自我。', color: 'linear-gradient(135deg,#F56C6C,#9B59B6)' }
+];
+
+const MUSICS = [
+  { name: '起风了', artist: '买辣椒也用券', dur: '5:06' },
+  { name: '光年之外', artist: '邓紫棋', dur: '3:55' },
+  { name: '平凡之路', artist: '朴树', dur: '5:02' },
+  { name: '海阔天空', artist: 'Beyond', dur: '5:25' }
+];
+
+let musicIdx = 0;
+let musicPlaying = false;
+let pomoTimer = null;
+let pomoLeft = 25 * 60;
+
+function lifeNow() {
   const d = new Date();
-  const cur = records.filter((r) => inMonth(r.ts, d.getFullYear(), d.getMonth()));
-  const total = cur.reduce((s, r) => s + (r.amt || 0), 0);
-  const qty = cur.filter((r) => r.type === 'piece').reduce((s, r) => s + (r.qty || 0) + (r.half || 0), 0);
+  const wk = ['日','一','二','三','四','五','六'][d.getDay()];
+  return (d.getMonth()+1) + '月' + d.getDate() + '日 周' + wk;
+}
 
-  const map = {};
-  cur.filter((r) => r.type === 'piece').forEach((r) => {
-    const k = r.model || r.title || '未命名';
-    if (!map[k]) map[k] = { q: 0, a: 0 };
-    map[k].q += (r.qty || 0) + (r.half || 0);
-    map[k].a += (r.amt || 0);
-  });
-  const top = Object.keys(map).map((k) => [k, map[k]]).sort((a, b) => b[1].a - a[1].a).slice(0, 3);
-  const recent = records.slice().sort((a, b) => b.ts - a.ts).slice(0, 3);
+function renderFind() {
+  let html = '<div class="life-hero">' +
+    '<div class="lt">LIFE TOOLS</div>' +
+    '<div class="ld">' + lifeNow() + '<small>在忙碌的工作之外，留点时间给自己</small></div>' +
+  '</div>';
 
-  let html = '<div class="sec-title">本月概览</div>' +
-    '<div class="sum-wrap" style="margin:0 20px">' +
-      '<div class="sum-top"><span class="lbl">' + (d.getMonth() + 1) + '月已记录</span><b>' + money(total) + '</b></div>' +
-      '<div class="sum-sub">' +
-        '<div><span>记录条数</span><b>' + cur.length + '</b></div>' +
-        '<div><span>计件数量</span><b>' + (Math.round(qty * 100) / 100) + '</b></div>' +
-        '<div><span>日均</span><b>' + money(total / (d.getDate() || 1)) + '</b></div>' +
-      '</div>' +
+  html += '<div class="life-grid">' + LIFE_TOOLS.map((t) =>
+    '<div class="life-cell" onclick="' + t.act + '">' +
+      '<div class="li" style="background:' + t.color + '">' + t.icon + '</div>' +
+      '<div class="ln">' + t.name + '</div>' +
+      '<div class="ls">' + t.desc + '</div>' +
+    '</div>'
+  ).join('') + '</div>';
+
+  // 影视推荐
+  html += '<div class="sec-title">🎬 影视推荐</div>' +
+    MOVIES.map((m) =>
+      '<div class="movie-card">' +
+        '<div class="movie-poster" style="background:' + m.color + '">' + m.name.charAt(0) + '</div>' +
+        '<div class="movie-info">' +
+          '<h4>' + m.name + ' <span style="color:#E6A23C;font-size:12px">★ ' + m.rate + '</span></h4>' +
+          '<div class="meta">' + m.year + ' · ' + m.genre + '</div>' +
+          '<div class="desc">' + m.desc + '</div>' +
+        '</div>' +
+      '</div>'
+    ).join('');
+
+  // 音乐
+  html += '<div class="sec-title">🎵 正在听</div>' +
+    '<div class="music-bar">' +
+      '<div class="cover">♪</div>' +
+      '<div class="meta"><b>' + MUSICS[musicIdx].name + '</b><span>' + MUSICS[musicIdx].artist + ' · ' + MUSICS[musicIdx].dur + '</span></div>' +
+      '<div class="ctl" id="music-btn" onclick="toggleMusic()">' + (musicPlaying ? '⏸' : '▶') + '</div>' +
     '</div>';
 
-  html += '<div class="sec-title">计件 TOP 型号</div><div class="feed">' +
-    (top.length
-      ? top.map((it) => '<div class="feed-item"><b>' + esc(it[0]) + '</b><span>' + (Math.round(it[1].q * 100) / 100) + ' 件 · ' + money(it[1].a) + '</span></div>').join('')
-      : '<div class="feed-item"><b>暂无计件记录</b><span>去工资单记一笔，这里会自动汇总</span></div>') +
-    '</div>';
-
-  html += '<div class="sec-title">最近记录</div><div class="feed">' +
-    (recent.length
-      ? recent.map((r) => '<div class="feed-item"><b>' + esc(r.title) + '</b><span>' + (new Date(r.ts).getMonth() + 1) + '月' + new Date(r.ts).getDate() + '日 ' + timeStr(r.ts) + ' · ' + money(r.amt) + '</span></div>').join('')
-      : '<div class="feed-item"><b>还没有记录</b><span>计时 / 计件记账后显示在这里</span></div>') +
-    '</div>';
-
-  html += '<div class="sec-title">快捷入口</div><div class="quick">' +
-    '<div class="q" onclick="openTool(\'wage\',\'hour\')">计时记账</div>' +
-    '<div class="q" onclick="openTool(\'wage\',\'piece\')">计件记账</div>' +
-    '<div class="q" onclick="openTool(\'wage\',\'hour\')">月度汇总</div>' +
-    '<div class="q" onclick="switchTabBy(\'me\')">数据导出</div>' +
-    '</div>';
-
-  html += '<div class="sec-title">工具动态</div><div class="feed">' +
-    '<div class="feed-item"><b>工资单支持自定义费率<em>本次</em></b><span>计时档位可自行增删改，改完立即生效</span></div>' +
-    '<div class="feed-item"><b>月度汇总与 CSV 导出<em>本次</em></b><span>按月份查看收入、件数与每日小计，一键导出表格</span></div>' +
-    '<div class="feed-item"><b>计件单价表 73 个型号</b><span>已按名称去重，支持型号搜索与半价数量计算</span></div>' +
+  // 记事本最近 2 条
+  const notes = readJSON('life_notes', []);
+  html += '<div class="sec-title">📝 记事本（' + notes.length + ' 条）</div>' +
+    '<div class="note-list">' +
+      (notes.length
+        ? notes.slice(-2).reverse().map((n) =>
+            '<div class="note-item"><span class="nd" onclick="delNote(\'' + n.id + '\')">删除</span>' +
+            '<div class="nt">' + esc(n.title || '未命名') + '</div>' +
+            '<div class="nb">' + esc((n.body || '').slice(0, 80)) + '</div>' +
+            '<div class="nm">' + new Date(n.ts).getMonth()+1 + '/' + new Date(n.ts).getDate() + ' ' + timeStr(n.ts) + '</div></div>'
+          ).join('')
+        : '<div class="note-item"><div class="nb" style="color:var(--text-3)">还没有记事，点上面「记事本」记第一条</div></div>') +
     '</div>';
 
   $('find-body').innerHTML = html;
+}
+
+/* 生活弹窗通用 */
+function openLifeModal(html) {
+  let m = document.getElementById('life-modal');
+  if (!m) {
+    m = document.createElement('div');
+    m.id = 'life-modal';
+    m.className = 'life-modal';
+    m.innerHTML = '<div class="lm-body" id="life-modal-body"></div>';
+    document.body.appendChild(m);
+    m.addEventListener('click', (e) => { if (e.target === m) closeLifeModal(); });
+  }
+  $('life-modal-body').innerHTML = html;
+  m.classList.add('show');
+}
+function closeLifeModal() {
+  const m = document.getElementById('life-modal');
+  if (m) m.classList.remove('show');
+}
+
+function openLife(which) {
+  if (which === 'movie') {
+    openLifeModal('<div class="lm-title">🎬 影视推荐 <span class="lm-close" onclick="closeLifeModal()">×</span></div>' +
+      MOVIES.map((m) =>
+        '<div class="movie-card" style="margin:0 0 10px">' +
+          '<div class="movie-poster" style="background:' + m.color + '">' + m.name.charAt(0) + '</div>' +
+          '<div class="movie-info"><h4>' + m.name + ' <span style="color:#E6A23C;font-size:12px">★ ' + m.rate + '</span></h4>' +
+          '<div class="meta">' + m.year + ' · ' + m.genre + '</div>' +
+          '<div class="desc">' + m.desc + '</div></div>' +
+        '</div>'
+      ).join('') +
+      '<p style="font-size:11px;color:var(--text-3);margin-top:8px">演示数据，未接入真实片源。</p>');
+  } else if (which === 'music') {
+    openLifeModal('<div class="lm-title">🎵 今日推荐 <span class="lm-close" onclick="closeLifeModal()">×</span></div>' +
+      MUSICS.map((s, i) =>
+        '<div class="music-bar" style="margin:0 0 8px' + (i === musicIdx ? ';outline:2px solid var(--brand)' : '') + '">' +
+          '<div class="cover">' + (i === musicIdx ? (musicPlaying ? '♫' : '♪') : '♪') + '</div>' +
+          '<div class="meta"><b>' + s.name + '</b><span>' + s.artist + ' · ' + s.dur + '</span></div>' +
+          '<div class="ctl" onclick="playMusicIdx(' + i + ')">' + (i === musicIdx ? (musicPlaying ? '⏸' : '▶') : '▶') + '</div>' +
+        '</div>'
+      ).join('') +
+      '<p style="font-size:11px;color:var(--text-3);margin-top:8px">演示播放列表，未接入真实音频。</p>');
+  } else if (which === 'note') {
+    openNoteModal();
+  } else if (which === 'countdown') {
+    openCountdownModal();
+  } else if (which === 'pomo') {
+    openPomoModal();
+  } else if (which === 'calc') {
+    openCalcModal();
+  } else if (which === 'weather') {
+    openLifeModal('<div class="lm-title">🌤 本地天气 <span class="lm-close" onclick="closeLifeModal()">×</span></div>' +
+      '<div style="text-align:center;padding:20px 0">' +
+        '<div style="font-size:56px">🌤</div>' +
+        '<div style="font-size:32px;font-weight:800;margin-top:6px">23°C</div>' +
+        '<div style="font-size:13px;color:var(--text-2);margin-top:4px">多云 · 东南风 2 级 · 湿度 65%</div>' +
+        '<div style="font-size:11px;color:var(--text-3);margin-top:10px">演示数据，未接入真实天气。</div>' +
+      '</div>');
+  } else if (which === 'calendar') {
+    const d = new Date();
+    openLifeModal('<div class="lm-title">📅 ' + d.getFullYear() + '年' + (d.getMonth()+1) + '月 <span class="lm-close" onclick="closeLifeModal()">×</span></div>' +
+      renderCalendar(d.getFullYear(), d.getMonth()));
+  }
+}
+
+function playMusicIdx(i) {
+  if (musicIdx === i) { toggleMusic(); return; }
+  musicIdx = i;
+  musicPlaying = true;
+  renderFind();
+  if (document.getElementById('life-modal')?.classList.contains('show')) openLife('music');
+}
+function toggleMusic() {
+  musicPlaying = !musicPlaying;
+  renderFind();
+  const btn = document.getElementById('music-btn');
+  if (btn) btn.textContent = musicPlaying ? '⏸' : '▶';
+  if (document.getElementById('life-modal')?.classList.contains('show')) openLife('music');
+}
+
+/* ===== 记事本 ===== */
+function openNoteModal() {
+  const notes = readJSON('life_notes', []);
+  openLifeModal('<div class="lm-title">📝 我的记事本 <span class="lm-close" onclick="closeLifeModal()">×</span></div>' +
+    '<div style="display:flex;gap:8px;margin-bottom:10px">' +
+      '<input type="text" id="note-title" placeholder="标题" style="flex:1;padding:9px 12px;border:1px solid var(--line);border-radius:8px;font-size:13px">' +
+    '</div>' +
+    '<textarea id="note-body" placeholder="写点什么…" style="width:100%;min-height:80px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;font-size:13px;box-sizing:border-box"></textarea>' +
+    '<button class="btn-primary" style="margin:10px 0 0" onclick="saveNote()">保存记事</button>' +
+    '<div style="margin-top:14px">' +
+      (notes.length
+        ? notes.slice().reverse().map((n) =>
+            '<div class="note-item" style="margin:0 0 8px"><span class="nd" onclick="delNote(\'' + n.id + '\')">删除</span>' +
+            '<div class="nt">' + esc(n.title || '未命名') + '</div>' +
+            '<div class="nb">' + esc(n.body || '') + '</div>' +
+            '<div class="nm">' + new Date(n.ts).getMonth()+1 + '/' + new Date(n.ts).getDate() + ' ' + timeStr(n.ts) + '</div></div>'
+          ).join('')
+        : '<div style="font-size:12px;color:var(--text-3);text-align:center;padding:16px 0">还没有记事</div>') +
+    '</div>');
+}
+function saveNote() {
+  const title = $('note-title').value.trim();
+  const body = $('note-body').value.trim();
+  if (!body && !title) { toast('写点什么再保存'); return; }
+  const notes = readJSON('life_notes', []);
+  notes.push({ id: 'n' + Date.now(), title: title, body: body, ts: Date.now() });
+  writeJSON('life_notes', notes);
+  toast('已保存');
+  openNoteModal();
+  renderFind();
+}
+function delNote(id) {
+  if (!confirm('删除这条记事？')) return;
+  let notes = readJSON('life_notes', []);
+  notes = notes.filter((n) => n.id !== id);
+  writeJSON('life_notes', notes);
+  toast('已删除');
+  openNoteModal();
+  renderFind();
+}
+
+/* ===== 倒计时 ===== */
+function openCountdownModal() {
+  const items = readJSON('life_countdown', []);
+  openLifeModal('<div class="lm-title">⏰ 重要日子倒计时 <span class="lm-close" onclick="closeLifeModal()">×</span></div>' +
+    '<div style="display:flex;gap:8px;margin-bottom:10px">' +
+      '<input type="text" id="cd-name" placeholder="事件名，如：发工资 / 生日" style="flex:1;padding:9px 12px;border:1px solid var(--line);border-radius:8px;font-size:13px">' +
+      '<input type="date" id="cd-date" style="padding:9px 12px;border:1px solid var(--line);border-radius:8px;font-size:13px;flex:1">' +
+    '</div>' +
+    '<button class="btn-primary" style="margin:0 0 14px" onclick="saveCountdown()">＋ 添加倒计时</button>' +
+    (items.length
+      ? items.map((it) => {
+          const diff = Math.ceil((new Date(it.date + 'T00:00:00').getTime() - Date.now()) / 86400000);
+          return '<div class="cd-card" style="margin:0 0 8px"><div class="ct">' + esc(it.name) + '</div>' +
+            '<div class="cd">' + (diff >= 0 ? diff : 0) + '<small>天</small></div>' +
+            '<div class="cs">' + it.date + (diff < 0 ? '（已过期）' : '') +
+            ' <span style="float:right;cursor:pointer" onclick="delCountdown(\'' + it.id + '\')">删除</span></div></div>';
+        }).join('')
+      : '<div style="font-size:12px;color:var(--text-3);text-align:center;padding:16px 0">还没有倒计时，添加一个吧</div>'));
+}
+function saveCountdown() {
+  const name = $('cd-name').value.trim();
+  const date = $('cd-date').value;
+  if (!name || !date) { toast('填全事件名和日期'); return; }
+  const items = readJSON('life_countdown', []);
+  items.push({ id: 'c' + Date.now(), name: name, date: date });
+  writeJSON('life_countdown', items);
+  toast('已添加');
+  openCountdownModal();
+  renderFind();
+}
+function delCountdown(id) {
+  let items = readJSON('life_countdown', []);
+  items = items.filter((it) => it.id !== id);
+  writeJSON('life_countdown', items);
+  openCountdownModal();
+  renderFind();
+}
+
+/* ===== 番茄钟 ===== */
+function openPomoModal() {
+  openLifeModal('<div class="lm-title">🍅 番茄钟 <span class="lm-close" onclick="closeLifeModal()">×</span></div>' +
+    '<div class="pomo-card" style="margin:0">' +
+      '<div class="pomo-time" id="pomo-time">' + pomoFormat(pomoLeft) + '</div>' +
+      '<div class="pomo-label">专注 25 分钟 · 完成后休息 5 分钟</div>' +
+      '<div class="pomo-btns">' +
+        '<button class="btn-primary" style="margin:0" id="pomo-start" onclick="pomoStart()">' + (pomoTimer ? '暂停' : '开始') + '</button>' +
+        '<button class="btn-ghost" style="margin:0" onclick="pomoReset()">重置</button>' +
+      '</div>' +
+    '</div>');
+}
+function pomoFormat(s) {
+  const m = Math.floor(s / 60);
+  const sec = s % 60;
+  return (m < 10 ? '0' : '') + m + ':' + (sec < 10 ? '0' : '') + sec;
+}
+function pomoStart() {
+  if (pomoTimer) {
+    clearInterval(pomoTimer);
+    pomoTimer = null;
+  } else {
+    pomoTimer = setInterval(() => {
+      pomoLeft--;
+      if (pomoLeft <= 0) {
+        clearInterval(pomoTimer);
+        pomoTimer = null;
+        pomoLeft = 25 * 60;
+        toast('🎉 番茄钟完成！休息 5 分钟');
+      }
+      const el = document.getElementById('pomo-time');
+      if (el) el.textContent = pomoFormat(pomoLeft);
+      const btn = document.getElementById('pomo-start');
+      if (btn) btn.textContent = pomoTimer ? '暂停' : '开始';
+    }, 1000);
+  }
+  const btn = document.getElementById('pomo-start');
+  if (btn) btn.textContent = pomoTimer ? '暂停' : '开始';
+}
+function pomoReset() {
+  clearInterval(pomoTimer);
+  pomoTimer = null;
+  pomoLeft = 25 * 60;
+  const el = document.getElementById('pomo-time');
+  if (el) el.textContent = pomoFormat(pomoLeft);
+  const btn = document.getElementById('pomo-start');
+  if (btn) btn.textContent = '开始';
+}
+
+/* ===== 计算器 ===== */
+function openCalcModal() {
+  openLifeModal('<div class="lm-title">🧮 计算器 <span class="lm-close" onclick="closeLifeModal()">×</span></div>' +
+    '<input type="text" id="calc-display" readonly value="0" style="width:100%;text-align:right;padding:14px 12px;font-size:28px;font-weight:700;border:1px solid var(--line);border-radius:10px;box-sizing:border-box;margin-bottom:10px">' +
+    '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">' +
+      ['7','8','9','÷','4','5','6','×','1','2','3','-','0','.','=','+'].map((k) =>
+        '<button onclick="calcPress(\'' + k + '\')" style="padding:14px 0;font-size:18px;border:none;border-radius:10px;background:' + (k === '=' ? 'var(--brand);color:#fff' : 'var(--bg)') + ';cursor:pointer">' + k + '</button>'
+      ).join('') +
+    '</div>' +
+    '<button class="btn-ghost" style="margin-top:10px" onclick="calcClear()">清空</button>');
+}
+function calcPress(k) {
+  const d = document.getElementById('calc-display');
+  if (!d) return;
+  if (k === '=') {
+    try {
+      const expr = d.value.replace(/×/g, '*').replace(/÷/g, '/');
+      const r = Function('"use strict";return (' + expr + ')')();
+      d.value = (Math.round(r * 10000) / 10000).toString();
+    } catch (e) { d.value = '错误'; }
+  } else if (d.value === '0' && /\d|\./.test(k)) {
+    d.value = k;
+  } else {
+    d.value += k;
+  }
+}
+function calcClear() {
+  const d = document.getElementById('calc-display');
+  if (d) d.value = '0';
+}
+
+/* ===== 日历 ===== */
+function renderCalendar(y, m) {
+  const first = new Date(y, m, 1);
+  const days = new Date(y, m + 1, 0).getDate();
+  const startWk = first.getDay();
+  let html = '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:12px">' +
+    ['日','一','二','三','四','五','六'].map((w) => '<div style="padding:6px 0;color:var(--text-3);font-weight:600">' + w + '</div>').join('');
+  for (let i = 0; i < startWk; i++) html += '<div></div>';
+  const today = new Date();
+  for (let d = 1; d <= days; d++) {
+    const isToday = (today.getFullYear() === y && today.getMonth() === m && today.getDate() === d);
+    html += '<div style="padding:8px 0;border-radius:8px;' + (isToday ? 'background:var(--brand);color:#fff;font-weight:700' : '') + '">' + d + '</div>';
+  }
+  html += '</div>';
+  return html;
 }
 
 /* ================= 会员页 ================= */
