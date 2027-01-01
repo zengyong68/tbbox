@@ -1765,17 +1765,24 @@ async function doCollect() {
   if (!itemId && /(e\.tb\.cn|tb\.cn|u\.taobao\.com)/.test(url)) {
     $('collect-result').innerHTML = '<div style="color:var(--text-3);font-size:12px;padding:8px 0">⏳ 短链跳转中…</div>';
     try {
-      const r = await fetch(url, { method: 'HEAD', redirect: 'follow', mode: 'no-cors' });
-      const finalUrl = r.url || '';
-      if (finalUrl) {
-        url = finalUrl;
-        itemId = parseItemId(finalUrl);
+      // 用代理跟随重定向（allorigins 会自动 302 跳转）
+      const proxy = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(url);
+      const r = await fetch(proxy, { redirect: 'follow' });
+      if (r.url) {
+        url = r.url;
+        itemId = parseItemId(r.url);
       }
-    } catch (e) { /* CORS */ }
+      // 如果 URL 还是没拿到 itemId，从返回的 HTML 里找
+      if (!itemId) {
+        const html = await r.text();
+        const idm = html.match(/item\.taobao\.com\/item\.htm\?id=(\d+)/) || html.match(/itemId["']?\s*[:=]\s*["']?(\d{9,12})/);
+        if (idm) itemId = idm[1];
+      }
+    } catch (e) { /* 还是失败 */ }
   }
 
   if (!itemId) {
-    $('collect-result').innerHTML = '<div style="color:#E74C3C;font-size:12px;padding:8px 0">没识别到商品 ID。短链可能被浏览器跨域拦了，请改用 item.taobao.com 直接链接，或在 App WebView 内打开商品页再采集。</div>';
+    $('collect-result').innerHTML = '<div style="color:#E74C3C;font-size:12px;padding:8px 0">没识别到商品 ID。<br>💡 请把链接里的 <code>e.tb.cn/h.xxx</code> 替换成 <code>item.taobao.com/item.htm?id=</code> 后面跟数字，或者在淘宝 App 里「分享 → 复制链接」后再点「一键粘贴并解析」。</div>';
     return;
   }
   $('collect-result').innerHTML = '<div style="color:var(--text-3);font-size:12px;padding:8px 0">⏳ 正在解析商品 ID ' + itemId + ' …</div>';
