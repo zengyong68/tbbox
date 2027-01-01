@@ -1865,7 +1865,7 @@ function parseItemId(url) {
   if (m) return m[1];
   const m2 = url.match(/\/(\d{6,})\.html/);
   if (m2) return m2[1];
-  const m3 = url.match(/(\d{9,12})/);
+  const m3 = url.match(/(\d{9,13})/);
   if (m3) return m3[1];
   return null;
 }
@@ -1912,28 +1912,31 @@ async function doCollect() {
   let url = $('collect-url').value.trim();
   let itemId = parseItemId(url);
 
-  // 短链（e.tb.cn / tb.cn）需要先跟随重定向拿真实 URL
+  // 短链（e.tb.cn / tb.cn）直接抓 HTML（不走代理，避免代理失败）
   if (!itemId && /(e\.tb\.cn|tb\.cn|u\.taobao\.com)/.test(url)) {
-    $('collect-result').innerHTML = '<div style="color:var(--text-3);font-size:12px;padding:8px 0">⏳ 短链跳转中…</div>';
+    $('collect-result').innerHTML = '<div style="color:var(--text-3);font-size:12px;padding:8px 0">⏳ 短链解析中…</div>';
     try {
-      // 用代理跟随重定向（allorigins 会自动 302 跳转）
-      const proxy = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(url);
-      const r = await fetch(proxy, { redirect: 'follow' });
-      if (r.url) {
-        url = r.url;
-        itemId = parseItemId(r.url);
+      // 直接 fetch 短链（App WebView 里 cookie 共享，能拿到完整 HTML）
+      const r = await fetch(url, { redirect: 'follow', credentials: 'include' });
+      const html = await r.text();
+      const idm = html.match(/item\.taobao\.com\/item\.htm\?id=(\d+)/)
+        || html.match(/itemId["']?\s*[:=]\s*["']?(\d{9,13})/)
+        || html.match(/[?&]id=(\d{9,13})/);
+      if (idm) {
+        itemId = idm[1];
+        url = 'https://item.taobao.com/item.htm?id=' + itemId;
       }
-      // 如果 URL 还是没拿到 itemId，从返回的 HTML 里找
-      if (!itemId) {
-        const html = await r.text();
-        const idm = html.match(/item\.taobao\.com\/item\.htm\?id=(\d+)/) || html.match(/itemId["']?\s*[:=]\s*["']?(\d{9,12})/);
-        if (idm) itemId = idm[1];
-      }
-    } catch (e) { /* 还是失败 */ }
+    } catch (e) { /* CORS 被拦 */ }
   }
 
   if (!itemId) {
-    $('collect-result').innerHTML = '<div style="color:#E74C3C;font-size:12px;padding:8px 0">没识别到商品 ID。<br>💡 请把链接里的 <code>e.tb.cn/h.xxx</code> 替换成 <code>item.taobao.com/item.htm?id=</code> 后面跟数字，或者在淘宝 App 里「分享 → 复制链接」后再点「一键粘贴并解析」。</div>';
+    $('collect-result').innerHTML =
+      '<div style="color:#E74C3C;font-size:12px;padding:8px 0">没识别到商品 ID。</div>' +
+      '<div style="background:var(--bg);border-radius:10px;padding:10px;margin-top:6px">' +
+        '<b style="font-size:12px">💡 手动输入商品 ID：</b>' +
+        '<input type="text" id="manual-itemid" placeholder="如：1066659919555" style="width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;font-size:13px;box-sizing:border-box;margin-top:6px">' +
+        '<button class="btn-primary" style="margin:8px 0 0" onclick="manualCollect()">按 ID 采集</button>' +
+      '</div>';
     return;
   }
   $('collect-result').innerHTML = '<div style="color:var(--text-3);font-size:12px;padding:8px 0">⏳ 正在解析商品 ID ' + itemId + ' …</div>';
@@ -2000,6 +2003,14 @@ async function doCollect() {
 
   toast('已采集到采集箱');
   setTimeout(() => openCollector(), 1200);
+}
+
+/* 手动输入 itemId 采集 */
+function manualCollect() {
+  const id = $('manual-itemid').value.trim();
+  if (!id || !/^\d{9,13}$/.test(id)) { toast('输入正确的商品 ID（9-13 位数字）'); return; }
+  $('collect-url').value = 'https://item.taobao.com/item.htm?id=' + id;
+  doCollect();
 }
 
 /* App 内 WebView 打开商品页：cookie 共享，页面加载后可抓 DOM */
