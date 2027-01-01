@@ -1668,9 +1668,12 @@ function openCollector() {
         ? '<button class="btn-ghost" style="margin:0;padding:6px 10px;font-size:11px" onclick="taobaoLogout()">退出</button>'
         : '<button class="btn-primary" style="margin:0;padding:6px 10px;font-size:11px" onclick="taobaoLogin()">立即授权</button>') +
     '</div>' +
-    '<p style="font-size:12px;color:var(--text-3);line-height:1.6;margin:0 0 10px">把淘宝商品链接粘贴到下面，解析出标题、价格、主图，存到你的采集箱。支持 item.taobao.com / detail.tmall.com / mobile 短链。</p>' +
+    '<p style="font-size:12px;color:var(--text-3);line-height:1.6;margin:0 0 10px">把淘宝商品链接粘贴到下面，或直接点「一键粘贴并解析」自动从剪贴板提取。支持 item.taobao.com / detail.tmall.com / e.tb.cn 短链（带口令也行）。</p>' +
     '<textarea id="collect-url" placeholder="粘贴淘宝链接，如：https://item.taobao.com/item.htm?id=123456" style="width:100%;min-height:60px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:13px;box-sizing:border-box"></textarea>' +
-    '<button class="btn-primary" style="margin:10px 0 0" onclick="doCollect()">🔍 解析并采集</button>' +
+    '<div style="display:flex;gap:8px;margin-top:10px">' +
+      '<button class="btn-primary" style="margin:0;flex:1" onclick="doCollect()">🔍 解析并采集</button>' +
+      '<button class="btn-ghost" style="margin:0;flex:1" onclick="pasteAndCollect()">📋 一键粘贴并解析</button>' +
+    '</div>' +
     '<div id="collect-result" style="margin-top:12px"></div>' +
     '<div class="sec-title" style="margin:16px 0 8px">采集箱（' + list.length + '）</div>' +
     (list.length
@@ -1716,11 +1719,63 @@ function parseItemId(url) {
   return null;
 }
 
+/* 从淘宝复制出来的整段文本里提取 URL（含 e.tb.cn 短链） */
+function extractUrl(text) {
+  if (!text) return '';
+  // 优先匹配完整 URL
+  const m = text.match(/https?:\/\/[^\s，。、）)】]+/);
+  if (m) return m[0];
+  // 兜底：直接给一段文本当 URL 处理
+  return text.trim();
+}
+
+/* 一键粘贴并解析：读剪贴板 → 提取 URL → 自动采集 */
+async function pasteAndCollect() {
+  let text = '';
+  try {
+    // 现代浏览器 / App WebView
+    if (navigator.clipboard && navigator.clipboard.readText) {
+      text = await navigator.clipboard.readText();
+    }
+  } catch (e) { /* 权限被拒 */ }
+
+  // 降级：从 textarea 已有的内容里提取
+  if (!text) {
+    text = $('collect-url').value;
+  }
+
+  if (!text || !text.trim()) {
+    $('collect-result').innerHTML = '<div style="color:#E6A23C;font-size:12px;padding:8px 0">剪贴板是空的。先在淘宝 App 里「拷贝链接」，再回来点这个按钮。</div>';
+    return;
+  }
+
+  const url = extractUrl(text);
+  $('collect-url').value = url;
+  $('collect-result').innerHTML = '<div style="color:var(--text-3);font-size:12px;padding:8px 0">已从剪贴板提取：<br><code style="font-size:11px;word-break:break-all">' + esc(url) + '</code></div>';
+
+  // 自动走采集
+  doCollect();
+}
+
 async function doCollect() {
-  const url = $('collect-url').value.trim();
-  const itemId = parseItemId(url);
+  let url = $('collect-url').value.trim();
+  let itemId = parseItemId(url);
+
+  // 短链（e.tb.cn / tb.cn）需要先跟随重定向拿真实 URL
+  if (!itemId && /(e\.tb\.cn|tb\.cn|u\.taobao\.com)/.test(url)) {
+    $('collect-result').innerHTML = '<div style="color:var(--text-3);font-size:12px;padding:8px 0">⏳ 短链跳转中…</div>';
+    try {
+      const r = await fetch(url, { method: 'HEAD', redirect: 'follow', mode: 'no-cors' });
+      const finalUrl = r.url || '';
+      if (finalUrl) {
+        url = finalUrl;
+        itemId = parseItemId(finalUrl);
+      }
+    } catch (e) { /* CORS */ }
+  }
+
   if (!itemId) {
-    $('collect-result').innerHTML = '<div style="color:#E74C3C;font-size:12px;padding:8px 0">没识别到商品 ID，确认是淘宝链接再试</div>';
+    $('collect-result').innerHTML = '<div style="color:#E74C3C;font-size:12px;padding:8px 0">没识别到商品 ID。短链可能被浏览器跨域拦了，请改用 item.taobao.com 直接链接，或在 App WebView 内打开商品页再采集。</div>';
     return;
   }
   $('collect-result').innerHTML = '<div style="color:var(--text-3);font-size:12px;padding:8px 0">⏳ 正在解析商品 ID ' + itemId + ' …</div>';
