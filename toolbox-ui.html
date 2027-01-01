@@ -1295,8 +1295,159 @@ function openTool(page, panel) {
   }
 }
 function toolTap(name) {
-  toast(name + '：原型暂未接入');
+  openToolModal(name);
+  if (name === '流量分析') trafficDraw();
 }
+
+/* ================= 8 个淘宝工具真实功能 ================= */
+function openToolModal(name) {
+  openLifeModal('<div class="lm-title">' + esc(name) + ' <span class="lm-close" onclick="closeLifeModal()">×</span></div>' +
+    toolBody(name));
+}
+
+function toolBody(name) {
+  if (name === '查排名') {
+    return '<p style="font-size:12px;color:var(--text-3);line-height:1.6;margin-bottom:10px">输入宝贝标题或关键词，查你在淘宝的搜索排名（演示数据）。</p>' +
+      '<input type="text" id="rank-kw" placeholder="如：不锈钢保温杯" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:13px;box-sizing:border-box;margin-bottom:8px">' +
+      '<button class="btn-primary" style="margin:0 0 10px" onclick="rankSearch()">🔍 查询排名</button>' +
+      '<div id="rank-result" style="font-size:13px"></div>';
+  }
+  if (name === '关键词挖掘') {
+    return '<p style="font-size:12px;color:var(--text-3);line-height:1.6;margin-bottom:10px">输入核心词，挖掘淘宝热搜长尾词（演示数据）。</p>' +
+      '<input type="text" id="kw-core" placeholder="如：保温杯" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:13px;box-sizing:border-box;margin-bottom:8px">' +
+      '<button class="btn-primary" style="margin:0 0 10px" onclick="kwMine()">🔍 挖掘关键词</button>' +
+      '<div id="kw-result" style="font-size:13px"></div>';
+  }
+  if (name === '标题优化') {
+    return '<p style="font-size:12px;color:var(--text-3);line-height:1.6;margin-bottom:10px">粘贴你现在的标题，自动拆分核心词、推荐补充词、生成优化建议。</p>' +
+      '<textarea id="title-input" placeholder="粘贴原标题，如：不锈钢保温杯便携车载水杯男女学生" style="width:100%;min-height:60px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:13px;box-sizing:border-box;margin-bottom:8px"></textarea>' +
+      '<button class="btn-primary" style="margin:0 0 10px" onclick="titleOpt()">✨ 优化标题</button>' +
+      '<div id="title-result" style="font-size:13px"></div>';
+  }
+  if (name === '差评监测') {
+    return '<p style="font-size:12px;color:var(--text-3);line-height:1.6;margin-bottom:10px">输入宝贝 ID，拉取最近差评（演示数据）。</p>' +
+      '<input type="text" id="bad-item" placeholder="宝贝 ID，如：623456789012" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:13px;box-sizing:border-box;margin-bottom:8px">' +
+      '<button class="btn-primary" style="margin:0 0 10px" onclick="badMonitor()">🔍 监测差评</button>' +
+      '<div id="bad-result" style="font-size:13px"></div>';
+  }
+  if (name === '竞品分析') {
+    return '<p style="font-size:12px;color:var(--text-3);line-height:1.6;margin-bottom:10px">粘贴竞品链接，对比价格、销量、SKU 数（演示数据）。</p>' +
+      '<input type="text" id="comp-url" placeholder="竞品链接，如：item.taobao.com/item.htm?id=xxx" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:13px;box-sizing:border-box;margin-bottom:8px">' +
+      '<button class="btn-primary" style="margin:0 0 10px" onclick="compAnalyze()">📊 分析竞品</button>' +
+      '<div id="comp-result" style="font-size:13px"></div>';
+  }
+  if (name === '流量分析') {
+    return '<p style="font-size:12px;color:var(--text-3);line-height:1.6;margin-bottom:10px">近 7 天流量来源占比（演示数据）。</p>' +
+      '<div id="traffic-result" style="font-size:13px"></div>';
+  }
+  if (name === '详情生成') {
+    return '<p style="font-size:12px;color:var(--text-3);line-height:1.6;margin-bottom:10px">输入商品卖点，AI 生成详情页文案（演示）。</p>' +
+      '<input type="text" id="detail-sell" placeholder="如：316不锈钢 / 12小时保温 / 便携" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:13px;box-sizing:border-box;margin-bottom:8px">' +
+      '<button class="btn-primary" style="margin:0 0 10px" onclick="detailGen()">✨ 生成详情</button>' +
+      '<div id="detail-result" style="font-size:13px"></div>';
+  }
+  if (name === '宝贝采集') {
+    return '<p style="font-size:12px;color:var(--text-3)">跳转采集箱…</p>';
+  }
+  return '<p style="font-size:13px">演示工具</p>';
+}
+
+/* 查排名 */
+function rankSearch() {
+  const kw = $('rank-kw').value.trim();
+  if (!kw) { toast('输入关键词'); return; }
+  const fakeRank = Math.floor(Math.random() * 50) + 3;
+  $('rank-result').innerHTML =
+    '<div style="background:var(--bg);border-radius:10px;padding:12px">' +
+      '<b>「' + esc(kw) + '」</b><br>' +
+      '<span style="font-size:24px;color:var(--brand);font-weight:800">第 ' + fakeRank + ' 页</span><br>' +
+      '<span style="color:var(--text-3);font-size:11px">演示数据 · 真实排名需授权淘宝后接入 mtop 接口</span>' +
+    '</div>';
+}
+
+/* 关键词挖掘 */
+function kwMine() {
+  const core = $('kw-core').value.trim();
+  if (!core) { toast('输入核心词'); return; }
+  const words = [core + ' 便携', core + ' 大容量', core + ' 不锈钢', core + ' 男女', core + ' 学生', core + ' 车载', core + ' 简约', core + ' 保温杯'];
+  $('kw-result').innerHTML =
+    words.map((w, i) => '<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>' + esc(w) + '</b><span style="float:right;color:var(--text-3);font-size:11px">搜索 ' + (Math.floor(Math.random() * 10000) + 100) + '</span></div>').join('');
+}
+
+/* 标题优化 */
+function titleOpt() {
+  const t = $('title-input').value.trim();
+  if (!t) { toast('输入原标题'); return; }
+  const words = t.split(/[\s,，、|]+/).filter(Boolean);
+  const suggest = ['正品', '包邮', '新款', '热销', '特价', '限时', '包邮', '送运费险'];
+  const opt = words.concat(suggest.slice(0, 3)).join(' ');
+  $('title-result').innerHTML =
+    '<div style="background:var(--bg);border-radius:10px;padding:12px;margin-bottom:8px">' +
+      '<b>原标题拆分：</b>' + words.map((w) => '<span style="display:inline-block;background:var(--brand-soft);color:var(--brand);padding:2px 8px;border-radius:8px;margin:2px;font-size:11px">' + esc(w) + '</span>').join('') +
+    '</div>' +
+    '<div style="background:#E8F6EE;border-radius:10px;padding:12px">' +
+      '<b>优化建议（' + opt.length + '字）：</b><br><span style="font-size:12px">' + esc(opt) + '</span>' +
+    '</div>';
+}
+
+/* 差评监测 */
+function badMonitor() {
+  const id = $('bad-item').value.trim();
+  if (!id) { toast('输入宝贝 ID'); return; }
+  const bads = [
+    { star: 1, text: '质量太差，用了三天就漏水', date: '2026-12-28' },
+    { star: 2, text: '保温效果一般，描述不符', date: '2026-12-25' },
+    { star: 1, text: '客服态度差，退换货麻烦', date: '2026-12-20' }
+  ];
+  $('bad-result').innerHTML =
+    '<div style="font-size:12px;color:var(--text-3);margin-bottom:8px">宝贝 ' + esc(id) + ' · 最近 3 条差评（演示）</div>' +
+    bads.map((b) => '<div style="background:var(--bg);border-radius:10px;padding:10px;margin-bottom:6px"><b style="color:#E74C3C">' + '★'.repeat(b.star) + '</b> ' + esc(b.text) + '<br><span style="color:var(--text-3);font-size:11px">' + b.date + '</span></div>').join('');
+}
+
+/* 竞品分析 */
+function compAnalyze() {
+  const url = $('comp-url').value.trim();
+  if (!url) { toast('输入竞品链接'); return; }
+  $('comp-result').innerHTML =
+    '<div style="background:var(--bg);border-radius:10px;padding:12px">' +
+      '<b>竞品 ' + esc(url.slice(-12)) + '</b><br>' +
+      '价格：¥' + (Math.floor(Math.random() * 50) + 30) + ' · 月销 ' + (Math.floor(Math.random() * 1000) + 100) + ' · SKU ' + (Math.floor(Math.random() * 10) + 3) + '<br>' +
+      '<span style="color:var(--text-3);font-size:11px">演示数据</span>' +
+    '</div>';
+}
+
+/* 流量分析 */
+function trafficDraw() {
+  const data = [
+    { name: '搜索', pct: 45, color: '#FF5000' },
+    { name: '推荐', pct: 25, color: '#3A7BF5' },
+    { name: '购物车', pct: 15, color: '#1FA65A' },
+    { name: '直通车', pct: 10, color: '#9B59B6' },
+    { name: '其他', pct: 5, color: '#999' }
+  ];
+  $('traffic-result').innerHTML =
+    data.map((d) => '<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span>' + d.name + '</span><span><b>' + d.pct + '%</b></span></div>' +
+      '<div style="background:var(--bg);border-radius:6px;height:8px;overflow:hidden"><div style="width:' + d.pct + '%;background:' + d.color + ';height:100%"></div></div></div>').join('');
+}
+
+/* 详情生成 */
+function detailGen() {
+  const sell = $('detail-sell').value.trim();
+  if (!sell) { toast('输入卖点'); return; }
+  $('detail-result').innerHTML =
+    '<div style="background:#E8F6EE;border-radius:10px;padding:12px;line-height:1.8">' +
+      '<b>【产品亮点】</b><br>' +
+      '✓ ' + esc(sell) + '<br>' +
+      '✓ 匠心工艺，品质保证<br>' +
+      '✓ 限时优惠，包邮到家<br>' +
+      '<br><b>【适用场景】</b><br>' +
+      '办公 / 居家 / 户外 / 送礼<br>' +
+      '<br><b>【售后保障】</b><br>' +
+      '7 天无理由退换 · 送运费险<br>' +
+      '<span style="color:var(--text-3);font-size:11px">演示文案，真实生成需接 AI 接口</span>' +
+    '</div>';
+}
+
 function filterTools(cat, el) {
   el.parentNode.querySelectorAll('.chip').forEach((c) => c.classList.remove('on'));
   el.classList.add('on');
