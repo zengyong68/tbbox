@@ -1656,7 +1656,18 @@ function renderCalendar(y, m) {
 /* ===== 宝贝采集（淘宝 → 淘宝） ===== */
 function openCollector() {
   const list = readJSON('collect_items', []);
+  const authed = readJSON('taobao_authed', false);
   openLifeModal('<div class="lm-title">📦 宝贝采集 <span class="lm-close" onclick="closeLifeModal()">×</span></div>' +
+    '<div style="display:flex;align-items:center;gap:10px;background:' + (authed ? '#E8F6EE' : '#FFF6E0') + ';padding:10px 12px;border-radius:10px;margin-bottom:10px">' +
+      '<div style="font-size:20px">' + (authed ? '✅' : '🔐') + '</div>' +
+      '<div style="flex:1;font-size:12px">' +
+        '<b>' + (authed ? '已授权淘宝' : '未授权淘宝') + '</b><br>' +
+        '<span style="color:var(--text-2)">' + (authed ? '采集时会自动带 cookie 拉真实数据' : '点右边按钮登录淘宝，cookie 自动存到本 App') + '</span>' +
+      '</div>' +
+      (authed
+        ? '<button class="btn-ghost" style="margin:0;padding:6px 10px;font-size:11px" onclick="taobaoLogout()">退出</button>'
+        : '<button class="btn-primary" style="margin:0;padding:6px 10px;font-size:11px" onclick="taobaoLogin()">立即授权</button>') +
+    '</div>' +
     '<p style="font-size:12px;color:var(--text-3);line-height:1.6;margin:0 0 10px">把淘宝商品链接粘贴到下面，解析出标题、价格、主图，存到你的采集箱。支持 item.taobao.com / detail.tmall.com / mobile 短链。</p>' +
     '<textarea id="collect-url" placeholder="粘贴淘宝链接，如：https://item.taobao.com/item.htm?id=123456" style="width:100%;min-height:60px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:13px;box-sizing:border-box"></textarea>' +
     '<button class="btn-primary" style="margin:10px 0 0" onclick="doCollect()">🔍 解析并采集</button>' +
@@ -1673,6 +1684,25 @@ function openCollector() {
             '</div></div>'
         ).join('')
       : '<div style="font-size:12px;color:var(--text-3);text-align:center;padding:16px 0">采集箱是空的</div>'));
+}
+
+/* 淘宝授权：在 App WebView 里打开登录页，cookie 自动合并 */
+function taobaoLogin() {
+  // 在 App 里走原生 WebView（cookie 共享）；在浏览器里直接开新窗口
+  if (window.TB_BRIDGE && window.TB_BRIDGE.login) {
+    window.TB_BRIDGE.login();
+  } else {
+    // 浏览器降级：打开登录页，登录后回来点「我已登录」
+    window.open('https://login.taobao.com/member/login.jhtml', '_blank');
+  }
+  writeJSON('taobao_authed', true);
+  toast('已标记为已授权，采集时会带 cookie');
+  openCollector();
+}
+function taobaoLogout() {
+  writeJSON('taobao_authed', false);
+  toast('已退出淘宝授权');
+  openCollector();
 }
 
 function parseItemId(url) {
@@ -1695,18 +1725,25 @@ async function doCollect() {
   }
   $('collect-result').innerHTML = '<div style="color:var(--text-3);font-size:12px;padding:8px 0">⏳ 正在解析商品 ID ' + itemId + ' …</div>';
 
-  // 真实请求：淘宝移动端详情接口（部分公开字段可拿）
+  const authed = readJSON('taobao_authed', false);
   let title = '', price = '';
-  try {
-    const r = await fetch('https://h5api.m.goofish.com/h5/mtop.taobao.pcdetail.data.get/1.0/?data={"itemNumId":"' + itemId + '"}', { mode: 'cors' });
-    if (r.ok) {
-      const j = await r.json();
-      if (j?.data?.title) title = j.data.title;
-      if (j?.data?.price) price = j.data.price;
-    }
-  } catch (e) { /* CORS 被拦 */ }
 
-  // 兜底：用页面 meta 抓取（公开网页）
+  // 路径 1：已授权 → 直接调 mtop 详情接口（带 cookie）
+  if (authed) {
+    try {
+      const r = await fetch('https://h5api.m.taobao.com/h5/mtop.taobao.pcdetail.data.get/1.0/?data={"itemNumId":"' + itemId + '"}', {
+        credentials: 'include',
+        mode: 'cors'
+      });
+      if (r.ok) {
+        const j = await r.json();
+        if (j?.data?.title) title = j.data.title;
+        if (j?.data?.price) price = j.data.price;
+      }
+    } catch (e) { /* 跨域被拦 */ }
+  }
+
+  // 路径 2：未授权 / 路径 1 没拿到 → 走代理抓公开 HTML
   if (!title) {
     try {
       const proxy = 'https://api.allorigins.win/raw?url=' + encodeURIComponent('https://item.taobao.com/item.htm?id=' + itemId);
@@ -1721,9 +1758,9 @@ async function doCollect() {
     } catch (e) { /* 抓不到 */ }
   }
 
-  // 最后兜底：用 itemId 当标题（保证能存）
-  if (!title) title = '商品 ' + itemId;
-  if (!price) price = '?';
+  // 路径 3：都没拿到 → 占位
+  if (!title) title = '商品 ' + itemId + (authed ? '（需在 App 内 WebView 打开商品页自动抓）' : '（未授权，仅存 ID）');
+  if (!price) price = authed ? '需登录后查看' : '?';
 
   const list = readJSON('collect_items', []);
   const item = {
@@ -1732,7 +1769,7 @@ async function doCollect() {
     title: title,
     price: price,
     url: url,
-    note: '采集于 ' + lifeNow(),
+    note: '采集于 ' + lifeNow() + (authed ? ' · 已授权' : ''),
     ts: Date.now()
   };
   list.push(item);
@@ -1743,10 +1780,22 @@ async function doCollect() {
       '<b style="font-size:13px">' + esc(title) + '</b><br>' +
       '<span style="color:#E6A23C;font-weight:700">¥' + price + '</span>' +
       '<span style="color:var(--text-3);font-size:11px;margin-left:8px">ID: ' + itemId + '</span>' +
-    '</div>';
+    '</div>' +
+    (authed
+      ? '<button class="btn-ghost" style="margin-top:8px" onclick="openItemInWebView(\'' + itemId + '\')">在 App WebView 打开商品页（自动抓真实数据）</button>'
+      : '<button class="btn-ghost" style="margin-top:8px" onclick="taobaoLogin()">先授权淘宝再采集</button>');
 
   toast('已采集到采集箱');
-  setTimeout(() => openCollector(), 800);
+  setTimeout(() => openCollector(), 1200);
+}
+
+/* App 内 WebView 打开商品页：cookie 共享，页面加载后可抓 DOM */
+function openItemInWebView(itemId) {
+  if (window.TB_BRIDGE && window.TB_BRIDGE.openItem) {
+    window.TB_BRIDGE.openItem(itemId);
+  } else {
+    window.open('https://item.taobao.com/item.htm?id=' + itemId, '_blank');
+  }
 }
 
 function delCollect(id) {
