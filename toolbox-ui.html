@@ -2199,9 +2199,217 @@ function mtopJsonp(api, ver, dataObj) {
   });
 }
 
+/* ---- 选品池：多链接 + 每日快照 + 对比 ---- */
+const POOL_KEY = 'select_pool';
+function poolLoad() { return readJSON(POOL_KEY, []); }
+function poolSave(list) {
+  writeJSON(POOL_KEY, list);
+  try { if (typeof cloudPut === 'function') cloudPut('select_pool', list).catch(() => {}); } catch (e) {}
+}
+function dayStr(d) {
+  d = d || new Date();
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+}
+function parseNum(v) {
+  if (v == null || v === '') return null;
+  const m = String(v).replace(/,/g, '').match(/-?\d+(\.\d+)?/);
+  return m ? parseFloat(m[0]) : null;
+}
+function snapDelta(cur, prev) {
+  const a = parseNum(cur), b = parseNum(prev);
+  if (a == null || b == null) return '';
+  const d = a - b;
+  if (d === 0) return '±0';
+  return (d > 0 ? '+' : '') + d;
+}
+function pickNumberish(arr) {
+  for (const it of arr) {
+    const v = it.value;
+    if (typeof v === 'number') return String(v);
+    if (typeof v === 'string' && /^\d[\d,.]*\+?$/.test(v.trim())) return v.trim();
+  }
+  return '';
+}
+/* 收集响应里的数字字段（诊断销量用） */
+function numCandidates(obj, out, path, depth) {
+  out = out || []; path = path || ''; depth = depth || 0;
+  if (out.length >= 40 || depth > 8 || obj == null) return out;
+  if (typeof obj === 'string') {
+    if (obj.length > 20 && (obj[0] === '{' || obj[0] === '[')) {
+      try { return numCandidates(JSON.parse(obj), out, path, depth); } catch (e) { /* 非 JSON */ }
+    }
+    if (/^\d[\d,.]*\+?$/.test(obj.trim()) && obj.trim().length <= 12) out.push({ path: path, value: obj.trim() });
+    return out;
+  }
+  if (typeof obj === 'number') { out.push({ path: path, value: String(obj) }); return out; }
+  if (typeof obj !== 'object') return out;
+  if (Array.isArray(obj)) {
+    obj.slice(0, 4).forEach((v, i) => numCandidates(v, out, path + '[' + i + ']', depth + 1));
+    return out;
+  }
+  Object.keys(obj).forEach((k) => numCandidates(obj[k], out, path + '.' + k, depth + 1));
+  return out;
+}
+
+/* 拉取单商品数据（mtop detail + 字段解析） */
+async function fetchItemData(itemId) {
+  let res = null, err = '';
+  try {
+    res = await mtopJsonp('mtop.taobao.detail.getdetail', '6.0', { itemNumId: String(itemId) });
+    const ret0 = (res && res.ret && res.ret[0]) || '';
+    if (/TOKEN_EMPTY|令牌为空/i.test(ret0)) {
+      await new Promise((r) => setTimeout(r, 400));
+      res = await mtopJsonp('mtop.taobao.detail.getdetail', '6.0', { itemNumId: String(itemId) });
+    }
+  } catch (e) { err = String((e && e.message) || e); }
+  const ret = res && res.ret ? res.ret.join(' | ') : '';
+  if (!res || /FAIL|TOKEN_EMPTY|令牌为空/i.test(ret)) {
+    return { ok: false, err: err || ret || '未知错误', raw: res };
+  }
+  const data = res.data || {};
+  const title = String(pickScalar(deepFind(data, /^title$/i)) || '');
+  const price = String(pickScalar(deepFind(data, /^price$|priceText/i)) || '');
+  const favArr = deepFind(data, /fav/i);
+  const fav = String(pickScalar(favArr) || '');
+  const soldArr = deepFind(data, /soldCount|soldNum|sold|sellCount|sellNum|sales|dealCount|dealNum|payCount|tradeCount|biz30day|monthSales|volume/i);
+  const sold = pickNumberish(soldArr);
+  const rateArr = deepFind(data, /rate|comment|evaluate/i);
+  const rate = pickNumberish(rateArr);
+  return { ok: true, ret, title, price, fav, sold, rate, favArr, soldArr, rateArr, raw: res };
+}
+
+/* 旧 select_items 迁移到选品池 */
+function poolMigrate() {
+  let pool = poolLoad();
+  const old = readJSON('select_items', []);
+  if (old.length && !pool.length) {
+    old.forEach((it) => {
+      pool.push({
+        id: 'p' + (it.ts || Date.now()),
+        itemId: String(it.itemId || ''),
+        url: it.url || '',
+        title: it.title || ('商品 ' + it.itemId),
+        addedAt: it.ts || Date.now(),
+        snaps: [{ d: dayStr(), ts: it.ts || Date.now(), price: it.price || '', fav: it.fav || '', sold: it.sold || '', rate: '' }]
+      });
+    });
+    writeJSON(POOL_KEY, pool);
+    writeJSON('select_items', []);
+  }
+  return pool;
+}
+
+/* 写入/更新今日快照，返回 { item, prev } */
+function poolUpsert(itemId, url, data) {
+  const pool = poolLoad();
+  const d = dayStr();
+  const id = String(itemId);
+  let it = pool.filter((x) => x.itemId === id)[0];
+  let prev = null;
+  const snap = { d: d, ts: Date.now(), title: data.title || '', price: data.price || '', fav: data.fav || '', sold: data.sold || '', rate: data.rate || '' };
+  if (!it) {
+    it = { id: 'p' + Date.now(), itemId: id, url: url || ('https://item.taobao.com/item.htm?id=' + id), title: data.title || ('商品 ' + id), addedAt: Date.now(), snaps: [snap] };
+    pool.push(it);
+  } else {
+    if (data.title) it.title = data.title;
+    if (url) it.url = url;
+    const old = it.snaps.filter((s) => s.d !== d);
+    prev = old.length ? old[old.length - 1] : null;
+    it.snaps = old.concat([snap]).sort((a, b) => (a.d < b.d ? -1 : 1));
+  }
+  poolSave(pool);
+  return { item: it, prev: prev };
+}
+
+/* 渲染选品池 */
+function poolRender() {
+  const box = $('sel-pool');
+  if (!box) return;
+  const pool = poolLoad();
+  const today = dayStr();
+  const pending = pool.filter((it) => !(it.snaps || []).some((s) => s.d === today)).length;
+  let html = '<div class="sec-title" style="margin:16px 0 8px;display:flex;justify-content:space-between;align-items:center">' +
+    '<span>选品池（' + pool.length + '）</span>' +
+    (pool.length ? '<button class="btn-ghost" style="margin:0;padding:4px 10px;font-size:11px" onclick="poolRefreshAll()">🔄 刷新今日全部' + (pending ? '（' + pending + '）' : '') + '</button>' : '') +
+    '</div>' +
+    '<div id="pool-progress" style="font-size:12px;color:var(--text-3);padding:0 0 6px"></div>';
+  if (!pool.length) {
+    box.innerHTML = html + '<div style="font-size:12px;color:var(--text-3);text-align:center;padding:12px 0">选品池是空的。粘贴淘宝链接 → 解析选品，就会自动加进来</div>';
+    return;
+  }
+  const dTxt = (v) => v === '' ? '' : ' <span style="font-size:11px;color:' + (String(v).charAt(0) === '-' ? '#E74C3C' : '#1FA65A') + '">' + v + '</span>';
+  html += pool.slice().reverse().map((it) => {
+    const snaps = it.snaps || [];
+    const cur = snaps[snaps.length - 1] || {};
+    const prev = snaps.length > 1 ? snaps[snaps.length - 2] : null;
+    const favD = prev ? snapDelta(cur.fav, prev.fav) : '';
+    const soldD = prev ? snapDelta(cur.sold, prev.sold) : '';
+    const priceD = prev && cur.price && prev.price && cur.price !== prev.price ? (prev.price + '→' + cur.price) : '';
+    const todayDone = cur.d === today;
+    return '<div style="background:var(--bg);border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:12px">' +
+      '<div style="font-weight:700;font-size:13px">' + esc(it.title || ('商品 ' + it.itemId)) + '</div>' +
+      '<div style="margin-top:4px;color:var(--text-2)">' +
+        '价格 <b style="color:#E6A23C">¥' + esc(cur.price || '?') + '</b>' + (priceD ? ' <span style="font-size:11px;color:var(--text-3)">' + esc(priceD) + '</span>' : '') +
+        ' · 收藏 <b style="color:#D35400">' + esc(cur.fav !== '' && cur.fav != null ? cur.fav : '?') + '</b>' + dTxt(favD) +
+        ' · 销量 <b>' + esc(cur.sold || '?') + '</b>' + dTxt(soldD) +
+      '</div>' +
+      '<div style="margin-top:4px;font-size:11px;color:var(--text-3)">' +
+        (todayDone ? '今日已记录 ' + esc(cur.d) : '今日未刷新 · 上次 ' + esc(cur.d || '—')) +
+        ' · 共 ' + snaps.length + ' 天' +
+      '</div>' +
+      '<div style="margin-top:6px;display:flex;gap:12px;align-items:center">' +
+        '<span style="color:var(--brand);cursor:pointer;font-size:12px" onclick="poolRefreshOne(\'' + it.itemId + '\')">🔄 刷新今日</span>' +
+        '<details style="flex:1"><summary style="cursor:pointer;color:var(--text-2);font-size:11px">历史（' + snaps.length + '）</summary>' +
+          '<div style="margin-top:4px">' + snaps.slice().reverse().map((s, i) => {
+            const nx = snaps[snaps.length - 1 - i - 1];
+            const fd = nx ? snapDelta(s.fav, nx.fav) : '';
+            const sd = nx ? snapDelta(s.sold, nx.sold) : '';
+            return '<div style="padding:2px 0;font-size:11px;color:var(--text-2)">' + esc(s.d) + ' · 收藏 ' + esc(s.fav || '?') + dTxt(fd) + ' · 销量 ' + esc(s.sold || '?') + dTxt(sd) + ' · ¥' + esc(s.price || '?') + '</div>';
+          }).join('') + '</div>' +
+        '</details>' +
+        '<span style="color:#E74C3C;cursor:pointer;font-size:12px" onclick="selDel(\'' + it.id + '\')">删除</span>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+  box.innerHTML = html;
+}
+
+/* 刷新单个 */
+async function poolRefreshOne(itemId) {
+  const prog = $('pool-progress');
+  if (prog) prog.textContent = '⏳ 刷新 ' + itemId + ' …';
+  const r = await fetchItemData(itemId);
+  if (!r.ok) {
+    if (prog) prog.innerHTML = '<span style="color:#E74C3C">❌ ' + esc(itemId) + ' 刷新失败：' + esc(r.err) + '</span>';
+    return r;
+  }
+  poolUpsert(itemId, '', r);
+  poolRender();
+  toast('已记录今日数据');
+  return r;
+}
+
+/* 刷新全部（每日监控） */
+async function poolRefreshAll() {
+  const pool = poolLoad();
+  if (!pool.length) return;
+  const prog = $('pool-progress');
+  let ok = 0, fail = 0;
+  for (let i = 0; i < pool.length; i++) {
+    if (prog) prog.textContent = '⏳ 刷新中 ' + (i + 1) + '/' + pool.length + '：' + (pool[i].title || pool[i].itemId);
+    const r = await fetchItemData(pool[i].itemId);
+    if (r.ok) { poolUpsert(pool[i].itemId, '', r); ok++; } else fail++;
+    await new Promise((res) => setTimeout(res, 300));
+  }
+  poolRender();
+  const p2 = $('pool-progress');
+  if (p2) p2.innerHTML = '<span style="color:#1FA65A">✅ 刷新完成：成功 ' + ok + (fail ? '，失败 ' + fail : '') + '</span>';
+  toast('刷新完成：成功 ' + ok + (fail ? '，失败 ' + fail : ''));
+}
+
 /* ---- 选品插件弹窗 ---- */
 function openSelector() {
-  const store = readJSON('select_items', []);
+  poolMigrate();
   openLifeModal(
     '<div class="lm-title">🎯 选品插件 <span class="lm-close" onclick="closeLifeModal()">×</span></div>' +
     '<div style="display:flex;gap:8px;background:' + (hasNative() ? '#E8F6EE' : '#FFF6E0') + ';border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:12px">' +
@@ -2212,24 +2420,27 @@ function openSelector() {
     '</div>' +
     '<textarea id="sel-url" placeholder="粘贴淘宝分享文本，如：\n【淘宝】https://e.tb.cn/h.xxx?tk=xxx 「拷贝链接」" style="width:100%;min-height:64px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:13px;box-sizing:border-box"></textarea>' +
     '<div style="display:flex;gap:8px;margin-top:10px">' +
-      '<button class="btn-primary" style="margin:0;flex:1" onclick="selRun()">🎯 解析选品</button>' +
+      '<button class="btn-primary" style="margin:0;flex:1" onclick="selRun()">🎯 解析并加入选品池</button>' +
       '<button class="btn-ghost" style="margin:0;flex:1" onclick="selPaste()">📋 粘贴剪贴板</button>' +
     '</div>' +
     '<button class="btn-ghost" style="margin-top:8px;font-size:12px" onclick="selOpenItem()">🔗 在 App 内打开商品页（先登录淘宝）</button>' +
     '<div id="sel-result" style="margin-top:12px"></div>' +
-    '<div class="sec-title" style="margin:16px 0 8px">选品库（' + store.length + '）</div>' +
-    (store.length
-      ? store.slice().reverse().map((it) =>
-          '<div class="movie-card" style="margin:0 0 8px">' +
-            '<div class="movie-poster" style="background:linear-gradient(135deg,#D35400,#F39C12);font-size:14px">' + (it.title ? it.title.charAt(0) : '选') + '</div>' +
-            '<div class="movie-info"><h4>' + esc(it.title || '未命名') + '</h4>' +
-            '<div class="meta">¥' + (it.price || '?') + ' · 收藏 ' + (it.fav || '?') + ' · ' + (it.itemId || '?') + '</div>' +
-            '<div class="desc">' + (it.note || '') + '</div>' +
-            '<div style="margin-top:6px"><span style="color:#E74C3C;font-size:12px;cursor:pointer" onclick="selDel(\'' + it.id + '\')">删除</span></div>' +
-            '</div></div>'
-        ).join('')
-      : '<div style="font-size:12px;color:var(--text-3);text-align:center;padding:12px 0">还没有选品记录</div>')
+    '<div id="sel-pool"></div>'
   );
+  poolRender();
+  poolCloudPull();
+}
+
+/* 云端拉取选品池（本地为空时） */
+async function poolCloudPull() {
+  try {
+    if (typeof cloudGet !== 'function' || poolLoad().length) return;
+    const remote = await cloudGet('select_pool');
+    if (Array.isArray(remote) && remote.length) {
+      writeJSON(POOL_KEY, remote);
+      poolRender();
+    }
+  } catch (e) { /* 云端不可用就用本地 */ }
 }
 
 /* 粘贴剪贴板 */
@@ -2291,80 +2502,61 @@ async function selRun() {
 
   /* ② 调 mtop 详情接口 */
   line('var(--text-3)', '⏳ ② 调 mtop 详情接口（需淘宝登录态）…');
-  let res = null, err = '';
-  try {
-    res = await mtopJsonp('mtop.taobao.detail.getdetail', '6.0', { itemNumId: String(itemId) });
-    const ret0 = (res && res.ret && res.ret[0]) || '';
-    if (/TOKEN_EMPTY|令牌为空/i.test(ret0)) {
-      await new Promise((r) => setTimeout(r, 400));
-      res = await mtopJsonp('mtop.taobao.detail.getdetail', '6.0', { itemNumId: String(itemId) });
-    }
-  } catch (e) { err = String((e && e.message) || e); }
-
-  const ret = res && res.ret ? res.ret.join(' | ') : '';
-  if (!res || /FAIL|TOKEN_EMPTY|令牌为空/i.test(ret)) {
+  const r = await fetchItemData(itemId);
+  if (!r.ok) {
     log.pop();
-    line('#E74C3C', '❌ ② 接口没返回数据：' + (err || esc(ret) || '未知错误'));
+    line('#E74C3C', '❌ ② 接口没返回数据：' + esc(r.err));
     line('var(--text-3)', '💡 先在 App 内打开淘宝并登录（点上面「在 App 内打开商品页」），再回来重试。');
     return;
   }
   log.pop();
-  line('#1FA65A', '✅ ② 接口成功：' + esc(ret.slice(0, 60)));
+  line('#1FA65A', '✅ ② 接口成功：' + esc((r.ret || '').slice(0, 60)));
+  line('#1FA65A', '✅ ③ 字段解析完成（收藏字段 ' + r.favArr.length + ' 个，销量候选 ' + r.soldArr.length + ' 个）');
 
-  /* ③ 解析字段 */
-  const data = res.data || {};
-  const title = String(pickScalar(deepFind(data, /^title$/i)) || '');
-  const price = String(pickScalar(deepFind(data, /^price$|priceText/i)) || '');
-  const sold = String(pickScalar(deepFind(data, /sold|sellCount|sales|dealCount/i)) || '');
-  const favArr = deepFind(data, /fav/i);
-  const favVal = String(pickScalar(favArr) || '');
-  const rateArr = deepFind(data, /rate|comment|evaluate/i);
-  const rateVal = String(pickScalar(rateArr) || '');
-
-  line('#1FA65A', '✅ ③ 字段解析完成（收藏字段 ' + favArr.length + ' 个）');
+  /* 写入选品池今日快照 */
+  const up = poolUpsert(itemId, url, r);
+  const prev = up.prev;
+  const favD = prev ? snapDelta(r.fav, prev.fav) : '';
+  const soldD = prev ? snapDelta(r.sold, prev.sold) : '';
+  const dTxt = (v) => v === '' ? '' : ' <span style="font-size:12px;color:' + (String(v).charAt(0) === '-' ? '#E74C3C' : '#1FA65A') + '">' + v + '</span>';
 
   const card =
     '<div style="background:var(--bg);border-radius:10px;padding:12px;margin-top:8px;font-size:13px">' +
-      '<div style="font-weight:700;margin-bottom:6px">' + esc(title || '（未取到标题）') + '</div>' +
-      '<div>价格：<b style="color:#E6A23C">¥' + esc(price || '?') + '</b></div>' +
-      '<div>已售：' + esc(sold || '?') + '</div>' +
-      '<div>收藏：<b style="color:#D35400">' + esc(favVal || '?') + '</b></div>' +
-      '<div>评价：' + esc(rateVal || '?') + '</div>' +
-      '<div style="font-size:11px;color:var(--text-3);margin-top:6px">ID: ' + itemId + '</div>' +
+      '<div style="font-weight:700;margin-bottom:6px">' + esc(r.title || '（未取到标题）') + '</div>' +
+      '<div>价格：<b style="color:#E6A23C">¥' + esc(r.price || '?') + '</b></div>' +
+      '<div>收藏：<b style="color:#D35400">' + esc(r.fav || '?') + '</b>' + dTxt(favD) + '</div>' +
+      '<div>销量：<b>' + esc(r.sold || '?') + '</b>' + dTxt(soldD) + '</div>' +
+      '<div>评价：' + esc(r.rate || '?') + '</div>' +
+      '<div style="font-size:11px;color:var(--text-3);margin-top:6px">ID: ' + itemId + (prev ? ' · 对比 ' + esc(prev.d) : ' · 首次记录') + '</div>' +
     '</div>' +
-    (favArr.length
-      ? '<details style="margin-top:8px;font-size:11px;color:var(--text-2)"><summary>查看全部收藏字段（' + favArr.length + '）</summary>' +
-          favArr.slice(0, 12).map((f) => '<div style="padding:2px 0;word-break:break-all">' + esc(f.path) + ' = ' + esc(typeof f.value === 'object' ? JSON.stringify(f.value).slice(0, 80) : f.value) + '</div>').join('') +
+    (r.favArr.length
+      ? '<details style="margin-top:8px;font-size:11px;color:var(--text-2)"><summary>查看全部收藏字段（' + r.favArr.length + '）</summary>' +
+          r.favArr.slice(0, 12).map((f) => '<div style="padding:2px 0;word-break:break-all">' + esc(f.path) + ' = ' + esc(typeof f.value === 'object' ? JSON.stringify(f.value).slice(0, 80) : f.value) + '</div>').join('') +
         '</details>'
-      : '<div style="font-size:12px;color:#E6A23C;margin-top:8px">⚠️ 接口返回里没找到收藏相关字段，点下面看原始响应。</div>') +
-    '<details style="margin-top:8px;font-size:11px;color:var(--text-3)"><summary>查看原始响应（前 1500 字）</summary><div style="word-break:break-all;padding:6px 0">' + esc(JSON.stringify(res).slice(0, 1500)) + '</div></details>';
+      : '') +
+    (r.sold ? '' :
+      (() => {
+        const cands = numCandidates(r.raw && r.raw.data ? r.raw.data : r.raw);
+        return '<details style="margin-top:8px;font-size:11px;color:var(--text-2)"><summary>🔍 没取到销量，展开看候选数字字段（' + cands.length + '）</summary>' +
+          cands.slice(0, 30).map((f) => '<div style="padding:2px 0;word-break:break-all">' + esc(f.path) + ' = ' + esc(f.value) + '</div>').join('') +
+          '<div style="padding:4px 0;color:var(--text-3)">把这张截图发我，就能定位销量字段</div>' +
+        '</details>';
+      })()) +
+    '<details style="margin-top:8px;font-size:11px;color:var(--text-3)"><summary>查看原始响应（前 1500 字）</summary><div style="word-break:break-all;padding:6px 0">' + esc(JSON.stringify(r.raw).slice(0, 1500)) + '</div></details>';
 
   log.push(card);
   box.innerHTML = log.join('');
 
-  // 保存到选品库
-  const store = readJSON('select_items', []);
-  store.push({
-    id: 's' + Date.now(),
-    itemId: itemId,
-    title: title || ('商品 ' + itemId),
-    price: price,
-    fav: favVal,
-    sold: sold,
-    note: '选品于 ' + lifeNow(),
-    ts: Date.now()
-  });
-  writeJSON('select_items', store);
-  toast('已保存到选品库');
+  poolRender();
+  toast('已加入选品池 · 今日已记录');
 }
 
 function selDel(id) {
-  if (!confirm('删除这条选品？')) return;
-  let list = readJSON('select_items', []);
-  list = list.filter((it) => it.id !== id);
-  writeJSON('select_items', list);
+  if (!confirm('从选品池删除这条？')) return;
+  const list = poolLoad().filter((it) => it.id !== id);
+  poolSave(list);
   toast('已删除');
-  openSelector();
+  poolRender();
 }
 
 /* ================= 会员页 ================= */
