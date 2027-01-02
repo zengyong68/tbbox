@@ -680,6 +680,7 @@ function switchTab(p, el) {
     renderMonth();
   }
   window.scrollTo(0, 0);
+  writeJSON('tbx_tab', p);
 }
 function switchWork(which, el) {
   document.querySelectorAll('#page-work .wt').forEach((t) => t.classList.remove('on'));
@@ -1568,6 +1569,7 @@ function openLifeModal(html) {
 function closeLifeModal() {
   const m = document.getElementById('life-modal');
   if (m) m.classList.remove('show');
+  writeJSON('sel_open', 0);
 }
 
 function openLife(which) {
@@ -2252,21 +2254,16 @@ function numCandidates(obj, out, path, depth) {
 }
 
 /* 拉取单商品数据（mtop detail + 字段解析） */
-async function fetchItemData(itemId) {
-  let res = null, err = '';
-  try {
-    res = await mtopJsonp('mtop.taobao.detail.getdetail', '6.0', { itemNumId: String(itemId) });
-    const ret0 = (res && res.ret && res.ret[0]) || '';
-    if (/TOKEN_EMPTY|令牌为空/i.test(ret0)) {
-      await new Promise((r) => setTimeout(r, 400));
-      res = await mtopJsonp('mtop.taobao.detail.getdetail', '6.0', { itemNumId: String(itemId) });
-    }
-  } catch (e) { err = String((e && e.message) || e); }
-  const ret = res && res.ret ? res.ret.join(' | ') : '';
-  if (!res || /FAIL|TOKEN_EMPTY|令牌为空/i.test(ret)) {
-    return { ok: false, err: err || ret || '未知错误', raw: res };
+async function mtopDetailCall(dataObj) {
+  let res = await mtopJsonp('mtop.taobao.detail.getdetail', '6.0', dataObj);
+  const ret0 = (res && res.ret && res.ret[0]) || '';
+  if (/TOKEN_EMPTY|令牌为空/i.test(ret0)) {
+    await new Promise((r) => setTimeout(r, 400));
+    res = await mtopJsonp('mtop.taobao.detail.getdetail', '6.0', dataObj);
   }
-  const data = res.data || {};
+  return res;
+}
+function parseDetail(data) {
   const title = String(pickScalar(deepFind(data, /^title$/i)) || '');
   const price = String(pickScalar(deepFind(data, /^price$|priceText/i)) || '');
   const favArr = deepFind(data, /fav/i);
@@ -2275,7 +2272,36 @@ async function fetchItemData(itemId) {
   const sold = pickNumberish(soldArr);
   const rateArr = deepFind(data, /rate|comment|evaluate/i);
   const rate = pickNumberish(rateArr);
-  return { ok: true, ret, title, price, fav, sold, rate, favArr, soldArr, rateArr, raw: res };
+  return { title, price, fav, sold, rate, favArr, soldArr, rateArr };
+}
+
+async function fetchItemData(itemId) {
+  let res = null, err = '';
+  const idStr = String(itemId);
+  try {
+    res = await mtopDetailCall({ itemNumId: idStr });
+  } catch (e) { err = String((e && e.message) || e); }
+  const ret = res && res.ret ? res.ret.join(' | ') : '';
+  if (!res || /FAIL|TOKEN_EMPTY|令牌为空/i.test(ret)) {
+    return { ok: false, err: err || ret || '未知错误', raw: res };
+  }
+  const p = parseDetail(res.data || {});
+  // 销量兜底：简版响应没有销量字段时，再试带 detail_v 的完整版
+  if (!p.sold) {
+    try {
+      const res2 = await mtopDetailCall({ itemNumId: idStr, detail_v: '3.3.2' });
+      const ret2 = res2 && res2.ret ? res2.ret.join(' | ') : '';
+      if (res2 && res2.data && !/FAIL|TOKEN_EMPTY/i.test(ret2)) {
+        const p2 = parseDetail(res2.data);
+        if (p2.sold) { p.sold = p2.sold; p.soldArr = p2.soldArr; }
+        if (!p.title && p2.title) p.title = p2.title;
+        if (!p.price && p2.price) p.price = p2.price;
+        if (!p.fav && p2.fav) { p.fav = p2.fav; p.favArr = p2.favArr; }
+        if (!p.rate && p2.rate) p.rate = p2.rate;
+      }
+    } catch (e) { /* 兜底失败忽略 */ }
+  }
+  return Object.assign({ ok: true, ret, raw: res }, p);
 }
 
 /* 旧 select_items 迁移到选品池 */
@@ -2418,7 +2444,7 @@ function openSelector() {
         '<span style="color:var(--text-2)">' + (hasNative() ? '可读淘宝 cookie，能拉真实商品数据' : '读不到淘宝 cookie，请装 App 或在 App 内使用') + '</span>' +
       '</div>' +
     '</div>' +
-    '<textarea id="sel-url" placeholder="粘贴淘宝分享文本，如：\n【淘宝】https://e.tb.cn/h.xxx?tk=xxx 「拷贝链接」" style="width:100%;min-height:64px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:13px;box-sizing:border-box"></textarea>' +
+    '<textarea id="sel-url" oninput="writeJSON(\'sel_draft\', this.value)" placeholder="粘贴淘宝分享文本，如：\n【淘宝】https://e.tb.cn/h.xxx?tk=xxx 「拷贝链接」" style="width:100%;min-height:64px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:13px;box-sizing:border-box"></textarea>' +
     '<div style="display:flex;gap:8px;margin-top:10px">' +
       '<button class="btn-primary" style="margin:0;flex:1" onclick="selRun()">🎯 解析并加入选品池</button>' +
       '<button class="btn-ghost" style="margin:0;flex:1" onclick="selPaste()">📋 粘贴剪贴板</button>' +
@@ -2427,6 +2453,12 @@ function openSelector() {
     '<div id="sel-result" style="margin-top:12px"></div>' +
     '<div id="sel-pool"></div>'
   );
+  // 切到淘宝复制链接再回来页面会重载：恢复上次的输入和结果
+  writeJSON('sel_open', 1);
+  const draft = readJSON('sel_draft', '');
+  if (draft && $('sel-url') && !$('sel-url').value) $('sel-url').value = draft;
+  const prevHtml = readJSON('sel_result_html', '');
+  if (prevHtml && $('sel-result') && !$('sel-result').innerHTML) $('sel-result').innerHTML = prevHtml;
   poolRender();
   poolCloudPull();
 }
@@ -2471,9 +2503,10 @@ async function selRun() {
   if (!raw) { toast('先粘贴淘宝链接'); return; }
   const url = extractUrl(raw);
   $('sel-url').value = url;
+  writeJSON('sel_draft', url);
   const box = $('sel-result');
   const log = [];
-  const line = (color, txt) => { log.push('<div style="font-size:12px;padding:2px 0;color:' + color + '">' + txt + '</div>'); box.innerHTML = log.join(''); };
+  const line = (color, txt) => { log.push('<div style="font-size:12px;padding:2px 0;color:' + color + '">' + txt + '</div>'); box.innerHTML = log.join(''); writeJSON('sel_result_html', box.innerHTML); };
 
   log.length = 0;
   line('var(--text-3)', '⏳ ① 解析链接…');
@@ -2546,6 +2579,7 @@ async function selRun() {
 
   log.push(card);
   box.innerHTML = log.join('');
+  writeJSON('sel_result_html', box.innerHTML);
 
   poolRender();
   toast('已加入选品池 · 今日已记录');
@@ -2708,6 +2742,18 @@ renderPrice('');
 renderMonth();
 renderMe();
 bootCloud();
+
+/* 切到淘宝复制链接再回来页面会重载：恢复上次 Tab 和选品插件窗口 */
+(function restoreState() {
+  try {
+    const lastTab = readJSON('tbx_tab', 'home');
+    if (lastTab && lastTab !== 'home') {
+      const el = document.querySelector('.tabbar .t[data-p="' + lastTab + '"]');
+      if (el) switchTab(lastTab, el);
+    }
+    if (readJSON('sel_open', 0)) openSelector();
+  } catch (e) { /* 忽略 */ }
+})();
 </script>
 </body>
 </html>
