@@ -357,6 +357,7 @@
     <div class="g" data-cat="运营" onclick="toolTap('查排名')"><div class="ico" style="background:#FF5000">排</div><span>查排名</span></div>
     <div class="g" data-cat="数据分析" onclick="toolTap('关键词挖掘')"><div class="ico" style="background:#3A7BF5">词</div><span>关键词挖掘</span></div>
     <div class="g" data-cat="内容创作" onclick="openCollector()"><div class="ico" style="background:#9B59B6">采</div><span>宝贝采集</span></div>
+    <div class="g" data-cat="数据分析" onclick="openSelector()"><div class="ico" style="background:#D35400">选</div><span>选品插件</span></div>
     <div class="g" data-cat="运营" onclick="toolTap('标题优化')"><div class="ico" style="background:#1FA65A">题</div><span>标题优化</span></div>
     <div class="g" data-cat="客服管理" onclick="toolTap('差评监测')"><div class="ico" style="background:#E67E22">差</div><span>差评监测</span></div>
     <div class="g" data-cat="数据分析" onclick="toolTap('竞品分析')"><div class="ico" style="background:#E74C3C">竞</div><span>竞品分析</span></div>
@@ -1247,6 +1248,7 @@ const TOOLS = [
   { n: '查排名', i: '排', c: '#FF5000', cat: '淘宝 · 运营', page: 'taobao' },
   { n: '关键词挖掘', i: '词', c: '#3A7BF5', cat: '淘宝 · 数据分析', page: 'taobao' },
   { n: '宝贝采集', i: '采', c: '#9B59B6', cat: '淘宝 · 内容创作', page: 'taobao' },
+  { n: '选品插件', i: '选', c: '#D35400', cat: '淘宝 · 数据分析', page: 'taobao' },
   { n: '标题优化', i: '题', c: '#1FA65A', cat: '淘宝 · 运营', page: 'taobao' },
   { n: '差评监测', i: '差', c: '#E67E22', cat: '淘宝 · 客服管理', page: 'taobao' },
   { n: '竞品分析', i: '竞', c: '#E74C3C', cat: '淘宝 · 数据分析', page: 'taobao' },
@@ -1846,13 +1848,12 @@ function openCollector() {
       : '<div style="font-size:12px;color:var(--text-3);text-align:center;padding:16px 0">采集箱是空的</div>'));
 }
 
-/* 淘宝授权：在 App WebView 里打开登录页，cookie 自动合并 */
+/* 淘宝授权：在 App WebView 里打开登录页，登录后按返回键回来 */
 function taobaoLogin() {
-  // 在 App 里走原生 WebView（cookie 共享）；在浏览器里直接开新窗口
-  if (window.TB_BRIDGE && window.TB_BRIDGE.login) {
-    window.TB_BRIDGE.login();
+  if (hasNative()) {
+    // 同一个 WebView 打开登录页，登录后系统返回键回到本页
+    location.href = 'https://login.taobao.com/member/login.jhtml';
   } else {
-    // 浏览器降级：打开登录页，登录后回来点「我已登录」
     window.open('https://login.taobao.com/member/login.jhtml', '_blank');
   }
   writeJSON('taobao_authed', true);
@@ -2019,12 +2020,13 @@ function manualCollect() {
   doCollect();
 }
 
-/* App 内 WebView 打开商品页：cookie 共享，页面加载后可抓 DOM */
+/* App 内 WebView 打开商品页：cookie 共享 */
 function openItemInWebView(itemId) {
-  if (window.TB_BRIDGE && window.TB_BRIDGE.openItem) {
-    window.TB_BRIDGE.openItem(itemId);
+  const u = 'https://item.taobao.com/item.htm?id=' + itemId;
+  if (hasNative()) {
+    location.href = u;
   } else {
-    window.open('https://item.taobao.com/item.htm?id=' + itemId, '_blank');
+    window.open(u, '_blank');
   }
 }
 
@@ -2035,6 +2037,334 @@ function delCollect(id) {
   writeJSON('collect_items', list);
   toast('已删除');
   openCollector();
+}
+
+/* ================= 选品插件（淘宝链接 → 商品数据 + 收藏数） ================= */
+/* 壳 v2.1.1 实际暴露的 JS 桥叫 NativeBridge（方法：getCookie / httpGet / cookieDiag / toast / version） */
+function nb() { return window.NativeBridge || window.TB_BRIDGE || null; }
+function hasNative() { const b = nb(); return !!(b && typeof b.httpGet === 'function'); }
+function nativeGet(url) {
+  const b = nb();
+  if (!b || typeof b.httpGet !== 'function') return '';
+  try { return String(b.httpGet(url) || ''); } catch (e) { return ''; }
+}
+function nativeCookie(url) {
+  const b = nb();
+  if (!b || typeof b.getCookie !== 'function') return '';
+  try { return String(b.getCookie(url) || ''); } catch (e) { return ''; }
+}
+
+/* ---- 紧凑 MD5（UTF-8），mtop sign 用 ---- */
+function md5(str) {
+  function bytes(s) {
+    const out = [];
+    for (let i = 0; i < s.length; i++) {
+      const c = s.charCodeAt(i);
+      if (c < 0x80) out.push(c);
+      else if (c < 0x800) out.push(0xc0 | (c >> 6), 0x80 | (c & 0x3f));
+      else if (c < 0xd800 || c >= 0xe000) out.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 0x3f), 0x80 | (c & 0x3f));
+      else {
+        i++;
+        const c2 = 0x10000 + (((c & 0x3ff) << 10) | (s.charCodeAt(i) & 0x3ff));
+        out.push(0xf0 | (c2 >> 18), 0x80 | ((c2 >> 12) & 0x3f), 0x80 | ((c2 >> 6) & 0x3f), 0x80 | (c2 & 0x3f));
+      }
+    }
+    return out;
+  }
+  function add(a, b) { return (a + b) & 0xffffffff; }
+  function cmn(q, a, b, x, s, t) {
+    a = add(add(a, q), add(x, t));
+    return add((a << s) | (a >>> (32 - s)), b);
+  }
+  const bts = bytes(String(str));
+  const bitLen = bts.length * 8;
+  bts.push(0x80);
+  while (bts.length % 64 !== 56) bts.push(0);
+  const lo = bitLen >>> 0, hi = Math.floor(bitLen / 4294967296) >>> 0;
+  for (let i = 0; i < 4; i++) bts.push((lo >>> (8 * i)) & 0xff);
+  for (let i = 0; i < 4; i++) bts.push((hi >>> (8 * i)) & 0xff);
+
+  let a = 0x67452301, b = 0xefcdab89, c = 0x98badcfe, d = 0x10325476;
+  const M = new Array(16);
+  for (let off = 0; off < bts.length; off += 64) {
+    for (let i = 0; i < 16; i++) {
+      M[i] = bts[off + i * 4] | (bts[off + i * 4 + 1] << 8) | (bts[off + i * 4 + 2] << 16) | (bts[off + i * 4 + 3] << 24);
+    }
+    let A = a, B = b, C = c, D = d;
+    A = cmn((B & C) | (~B & D), A, B, M[0], 7, 0xd76aa478);   D = cmn((A & B) | (~A & C), D, A, M[1], 12, 0xe8c7b756);
+    C = cmn((D & A) | (~D & B), C, D, M[2], 17, 0x242070db);  B = cmn((C & D) | (~C & A), B, C, M[3], 22, 0xc1bdceee);
+    A = cmn((B & C) | (~B & D), A, B, M[4], 7, 0xf57c0faf);   D = cmn((A & B) | (~A & C), D, A, M[5], 12, 0x4787c62a);
+    C = cmn((D & A) | (~D & B), C, D, M[6], 17, 0xa8304613);  B = cmn((C & D) | (~C & A), B, C, M[7], 22, 0xfd469501);
+    A = cmn((B & C) | (~B & D), A, B, M[8], 7, 0x698098d8);   D = cmn((A & B) | (~A & C), D, A, M[9], 12, 0x8b44f7af);
+    C = cmn((D & A) | (~D & B), C, D, M[10], 17, 0xffff5bb1); B = cmn((C & D) | (~C & A), B, C, M[11], 22, 0x895cd7be);
+    A = cmn((B & C) | (~B & D), A, B, M[12], 7, 0x6b901122);  D = cmn((A & B) | (~A & C), D, A, M[13], 12, 0xfd987193);
+    C = cmn((D & A) | (~D & B), C, D, M[14], 17, 0xa679438e); B = cmn((C & D) | (~C & A), B, C, M[15], 22, 0x49b40821);
+
+    A = cmn((B & D) | (C & ~D), A, B, M[1], 5, 0xf61e2562);   D = cmn((A & C) | (B & ~C), D, A, M[6], 9, 0xc040b340);
+    C = cmn((D & B) | (A & ~B), C, D, M[11], 14, 0x265e5a51); B = cmn((C & A) | (D & ~A), B, C, M[0], 20, 0xe9b6c7aa);
+    A = cmn((B & D) | (C & ~D), A, B, M[5], 5, 0xd62f105d);   D = cmn((A & C) | (B & ~C), D, A, M[10], 9, 0x02441453);
+    C = cmn((D & B) | (A & ~B), C, D, M[15], 14, 0xd8a1e681); B = cmn((C & A) | (D & ~A), B, C, M[4], 20, 0xe7d3fbc8);
+    A = cmn((B & D) | (C & ~D), A, B, M[9], 5, 0x21e1cde6);   D = cmn((A & C) | (B & ~C), D, A, M[14], 9, 0xc33707d6);
+    C = cmn((D & B) | (A & ~B), C, D, M[3], 14, 0xf4d50d87);  B = cmn((C & A) | (D & ~A), B, C, M[8], 20, 0x455a14ed);
+    A = cmn((B & D) | (C & ~D), A, B, M[13], 5, 0xa9e3e905);  D = cmn((A & C) | (B & ~C), D, A, M[2], 9, 0xfcefa3f8);
+    C = cmn((D & B) | (A & ~B), C, D, M[7], 14, 0x676f02d9);  B = cmn((C & A) | (D & ~A), B, C, M[12], 20, 0x8d2a4c8a);
+
+    A = cmn(B ^ C ^ D, A, B, M[5], 4, 0xfffa3942);            D = cmn(A ^ B ^ C, D, A, M[8], 11, 0x8771f681);
+    C = cmn(D ^ A ^ B, C, D, M[11], 16, 0x6d9d6122);          B = cmn(C ^ D ^ A, B, C, M[14], 23, 0xfde5380c);
+    A = cmn(B ^ C ^ D, A, B, M[1], 4, 0xa4beea44);            D = cmn(A ^ B ^ C, D, A, M[4], 11, 0x4bdecfa9);
+    C = cmn(D ^ A ^ B, C, D, M[7], 16, 0xf6bb4b60);           B = cmn(C ^ D ^ A, B, C, M[10], 23, 0xbebfbc70);
+    A = cmn(B ^ C ^ D, A, B, M[13], 4, 0x289b7ec6);           D = cmn(A ^ B ^ C, D, A, M[0], 11, 0xeaa127fa);
+    C = cmn(D ^ A ^ B, C, D, M[3], 16, 0xd4ef3085);           B = cmn(C ^ D ^ A, B, C, M[6], 23, 0x04881d05);
+    A = cmn(B ^ C ^ D, A, B, M[9], 4, 0xd9d4d039);            D = cmn(A ^ B ^ C, D, A, M[12], 11, 0xe6db99e5);
+    C = cmn(D ^ A ^ B, C, D, M[15], 16, 0x1fa27cf8);          B = cmn(C ^ D ^ A, B, C, M[2], 23, 0xc4ac5665);
+
+    A = cmn(C ^ (B | ~D), A, B, M[0], 6, 0xf4292244);         D = cmn(B ^ (A | ~C), D, A, M[7], 10, 0x432aff97);
+    C = cmn(A ^ (D | ~B), C, D, M[14], 15, 0xab9423a7);       B = cmn(D ^ (C | ~A), B, C, M[5], 21, 0xfc93a039);
+    A = cmn(C ^ (B | ~D), A, B, M[12], 6, 0x655b59c3);        D = cmn(B ^ (A | ~C), D, A, M[3], 10, 0x8f0ccc92);
+    C = cmn(A ^ (D | ~B), C, D, M[10], 15, 0xffeff47d);       B = cmn(D ^ (C | ~A), B, C, M[1], 21, 0x85845dd1);
+    A = cmn(C ^ (B | ~D), A, B, M[8], 6, 0x6fa87e4f);         D = cmn(B ^ (A | ~C), D, A, M[15], 10, 0xfe2ce6e0);
+    C = cmn(A ^ (D | ~B), C, D, M[6], 15, 0xa3014314);        B = cmn(D ^ (C | ~A), B, C, M[13], 21, 0x4e0811a1);
+    A = cmn(C ^ (B | ~D), A, B, M[4], 6, 0xf7537e82);         D = cmn(B ^ (A | ~C), D, A, M[11], 10, 0xbd3af235);
+    C = cmn(A ^ (D | ~B), C, D, M[2], 15, 0x2ad7d2bb);        B = cmn(D ^ (C | ~A), B, C, M[9], 21, 0xeb86d391);
+
+    a = add(a, A); b = add(b, B); c = add(c, C); d = add(d, D);
+  }
+  const hex = (n) => {
+    let s = '';
+    for (let i = 0; i < 4; i++) s += ((n >>> (8 * i)) & 0xff).toString(16).padStart(2, '0');
+    return s;
+  };
+  return hex(a) + hex(b) + hex(c) + hex(d);
+}
+
+/* ---- 递归查找 JSON 字段（含嵌套 JSON 字符串） ---- */
+function deepFind(obj, re, out, path) {
+  out = out || []; path = path || '';
+  if (obj == null) return out;
+  if (typeof obj === 'string') {
+    if (obj.length > 20 && (obj[0] === '{' || obj[0] === '[')) {
+      try { return deepFind(JSON.parse(obj), re, out, path); } catch (e) { /* 不是 JSON */ }
+    }
+    return out;
+  }
+  if (typeof obj !== 'object') return out;
+  if (Array.isArray(obj)) {
+    obj.forEach((v, i) => deepFind(v, re, out, path + '[' + i + ']'));
+    return out;
+  }
+  Object.keys(obj).forEach((k) => {
+    const v = obj[k];
+    if (re.test(k)) out.push({ key: k, path: path + '.' + k, value: v });
+    deepFind(v, re, out, path + '.' + k);
+  });
+  return out;
+}
+function pickScalar(arr) {
+  for (const it of arr) {
+    const v = it.value;
+    if (typeof v === 'string' && v) return v;
+    if (typeof v === 'number') return v;
+  }
+  return '';
+}
+
+/* ---- mtop JSONP 调用（script 标签不受 CORS 限制，自动带 WebView cookie） ---- */
+function mtopJsonp(api, ver, dataObj) {
+  return new Promise((resolve, reject) => {
+    const dataStr = JSON.stringify(dataObj);
+    const t = Date.now();
+    let token = '';
+    const ck = hasNative() ? nativeCookie('https://h5api.m.taobao.com') : (document.cookie || '');
+    const mm = ck.match(/_m_h5_tk=([^;_]+)/);
+    if (mm) token = mm[1];
+    const sign = md5(token + '&' + t + '&' + '12574478' + '&' + dataStr);
+    const cb = 'mtopcb' + Math.floor(Math.random() * 1e9);
+    const url = 'https://h5api.m.taobao.com/h5/' + api + '/' + ver +
+      '/?jsv=2.5.1&appKey=12574478&t=' + t + '&sign=' + sign +
+      '&api=' + api + '&v=' + ver +
+      '&type=jsonp&dataType=jsonp&jsonp=1&callback=' + cb +
+      '&data=' + encodeURIComponent(dataStr);
+    let done = false;
+    const finish = (fn, arg) => {
+      if (done) return; done = true;
+      try { delete window[cb]; } catch (e) { window[cb] = undefined; }
+      fn(arg);
+    };
+    window[cb] = (res) => finish(resolve, res);
+    const s = document.createElement('script');
+    s.src = url;
+    s.onerror = () => finish(reject, new Error('jsonp 加载失败（可能被网络拦截）'));
+    document.body.appendChild(s);
+    setTimeout(() => finish(reject, new Error('请求超时（15s）')), 15000);
+  });
+}
+
+/* ---- 选品插件弹窗 ---- */
+function openSelector() {
+  const store = readJSON('select_items', []);
+  openLifeModal(
+    '<div class="lm-title">🎯 选品插件 <span class="lm-close" onclick="closeLifeModal()">×</span></div>' +
+    '<div style="display:flex;gap:8px;background:' + (hasNative() ? '#E8F6EE' : '#FFF6E0') + ';border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:12px">' +
+      '<div style="font-size:18px">' + (hasNative() ? '📱' : '🌐') + '</div>' +
+      '<div style="flex:1"><b>' + (hasNative() ? 'App 内置浏览器' : '普通浏览器') + '</b><br>' +
+        '<span style="color:var(--text-2)">' + (hasNative() ? '可读淘宝 cookie，能拉真实商品数据' : '读不到淘宝 cookie，请装 App 或在 App 内使用') + '</span>' +
+      '</div>' +
+    '</div>' +
+    '<textarea id="sel-url" placeholder="粘贴淘宝分享文本，如：\n【淘宝】https://e.tb.cn/h.xxx?tk=xxx 「拷贝链接」" style="width:100%;min-height:64px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:13px;box-sizing:border-box"></textarea>' +
+    '<div style="display:flex;gap:8px;margin-top:10px">' +
+      '<button class="btn-primary" style="margin:0;flex:1" onclick="selRun()">🎯 解析选品</button>' +
+      '<button class="btn-ghost" style="margin:0;flex:1" onclick="selPaste()">📋 粘贴剪贴板</button>' +
+    '</div>' +
+    '<button class="btn-ghost" style="margin-top:8px;font-size:12px" onclick="selOpenItem()">🔗 在 App 内打开商品页（先登录淘宝）</button>' +
+    '<div id="sel-result" style="margin-top:12px"></div>' +
+    '<div class="sec-title" style="margin:16px 0 8px">选品库（' + store.length + '）</div>' +
+    (store.length
+      ? store.slice().reverse().map((it) =>
+          '<div class="movie-card" style="margin:0 0 8px">' +
+            '<div class="movie-poster" style="background:linear-gradient(135deg,#D35400,#F39C12);font-size:14px">' + (it.title ? it.title.charAt(0) : '选') + '</div>' +
+            '<div class="movie-info"><h4>' + esc(it.title || '未命名') + '</h4>' +
+            '<div class="meta">¥' + (it.price || '?') + ' · 收藏 ' + (it.fav || '?') + ' · ' + (it.itemId || '?') + '</div>' +
+            '<div class="desc">' + (it.note || '') + '</div>' +
+            '<div style="margin-top:6px"><span style="color:#E74C3C;font-size:12px;cursor:pointer" onclick="selDel(\'' + it.id + '\')">删除</span></div>' +
+            '</div></div>'
+        ).join('')
+      : '<div style="font-size:12px;color:var(--text-3);text-align:center;padding:12px 0">还没有选品记录</div>')
+  );
+}
+
+/* 粘贴剪贴板 */
+async function selPaste() {
+  let text = '';
+  try {
+    if (navigator.clipboard && navigator.clipboard.readText) text = await navigator.clipboard.readText();
+  } catch (e) { /* 权限被拒 */ }
+  if (!text) { toast('剪贴板是空的'); return; }
+  $('sel-url').value = text;
+  toast('已粘贴，点「解析选品」');
+}
+
+/* 在 App 内置 WebView 打开商品页（先登录） */
+function selOpenItem() {
+  const raw = ($('sel-url').value || '').trim();
+  const url = raw ? extractUrl(raw) : 'https://www.taobao.com/';
+  if (hasNative()) {
+    location.href = url; // 同一个 WebView 打开，登录后按返回键回到本页
+  } else {
+    window.open(url, '_blank');
+  }
+}
+
+/* 解析选品主流程 */
+async function selRun() {
+  const raw = ($('sel-url').value || '').trim();
+  if (!raw) { toast('先粘贴淘宝链接'); return; }
+  const url = extractUrl(raw);
+  $('sel-url').value = url;
+  const box = $('sel-result');
+  const log = [];
+  const line = (color, txt) => { log.push('<div style="font-size:12px;padding:2px 0;color:' + color + '">' + txt + '</div>'); box.innerHTML = log.join(''); };
+
+  log.length = 0;
+  line('var(--text-3)', '⏳ ① 解析链接…');
+
+  /* ① 拿 itemId（短链走原生 httpGet，不受 CORS 限制） */
+  let itemId = parseItemId(url);
+  if (!itemId && /(e\.tb\.cn|tb\.cn|u\.taobao\.com)/.test(url)) {
+    let html = nativeGet(url);
+    let m = html.match(/item\.taobao\.com\/item\.htm\?id=(\d+)/) || html.match(/[?&]id=(\d{9,15})/);
+    if (!m) {
+      try {
+        const r = await fetch(url, { redirect: 'follow', credentials: 'include' });
+        const h = await r.text();
+        m = h.match(/item\.taobao\.com\/item\.htm\?id=(\d+)/) || h.match(/[?&]id=(\d{9,15})/);
+      } catch (e) { /* CORS */ }
+    }
+    if (m) itemId = m[1];
+  }
+  if (!itemId) {
+    log.pop();
+    line('#E74C3C', '❌ ① 没解析到商品 ID。请确认链接是淘宝商品分享链接，或先在 App 内打开一次。');
+    return;
+  }
+  log.pop();
+  line('#1FA65A', '✅ ① 商品 ID：' + itemId);
+
+  /* ② 调 mtop 详情接口 */
+  line('var(--text-3)', '⏳ ② 调 mtop 详情接口（需淘宝登录态）…');
+  let res = null, err = '';
+  try {
+    res = await mtopJsonp('mtop.taobao.detail.getdetail', '6.0', { itemNumId: String(itemId) });
+    const ret0 = (res && res.ret && res.ret[0]) || '';
+    if (/TOKEN_EMPTY|令牌为空/i.test(ret0)) {
+      await new Promise((r) => setTimeout(r, 400));
+      res = await mtopJsonp('mtop.taobao.detail.getdetail', '6.0', { itemNumId: String(itemId) });
+    }
+  } catch (e) { err = String((e && e.message) || e); }
+
+  const ret = res && res.ret ? res.ret.join(' | ') : '';
+  if (!res || /FAIL|TOKEN_EMPTY|令牌为空/i.test(ret)) {
+    log.pop();
+    line('#E74C3C', '❌ ② 接口没返回数据：' + (err || esc(ret) || '未知错误'));
+    line('var(--text-3)', '💡 先在 App 内打开淘宝并登录（点上面「在 App 内打开商品页」），再回来重试。');
+    return;
+  }
+  log.pop();
+  line('#1FA65A', '✅ ② 接口成功：' + esc(ret.slice(0, 60)));
+
+  /* ③ 解析字段 */
+  const data = res.data || {};
+  const title = String(pickScalar(deepFind(data, /^title$/i)) || '');
+  const price = String(pickScalar(deepFind(data, /^price$|priceText/i)) || '');
+  const sold = String(pickScalar(deepFind(data, /sold|sellCount|sales|dealCount/i)) || '');
+  const favArr = deepFind(data, /fav/i);
+  const favVal = String(pickScalar(favArr) || '');
+  const rateArr = deepFind(data, /rate|comment|evaluate/i);
+  const rateVal = String(pickScalar(rateArr) || '');
+
+  line('#1FA65A', '✅ ③ 字段解析完成（收藏字段 ' + favArr.length + ' 个）');
+
+  const card =
+    '<div style="background:var(--bg);border-radius:10px;padding:12px;margin-top:8px;font-size:13px">' +
+      '<div style="font-weight:700;margin-bottom:6px">' + esc(title || '（未取到标题）') + '</div>' +
+      '<div>价格：<b style="color:#E6A23C">¥' + esc(price || '?') + '</b></div>' +
+      '<div>已售：' + esc(sold || '?') + '</div>' +
+      '<div>收藏：<b style="color:#D35400">' + esc(favVal || '?') + '</b></div>' +
+      '<div>评价：' + esc(rateVal || '?') + '</div>' +
+      '<div style="font-size:11px;color:var(--text-3);margin-top:6px">ID: ' + itemId + '</div>' +
+    '</div>' +
+    (favArr.length
+      ? '<details style="margin-top:8px;font-size:11px;color:var(--text-2)"><summary>查看全部收藏字段（' + favArr.length + '）</summary>' +
+          favArr.slice(0, 12).map((f) => '<div style="padding:2px 0;word-break:break-all">' + esc(f.path) + ' = ' + esc(typeof f.value === 'object' ? JSON.stringify(f.value).slice(0, 80) : f.value) + '</div>').join('') +
+        '</details>'
+      : '<div style="font-size:12px;color:#E6A23C;margin-top:8px">⚠️ 接口返回里没找到收藏相关字段，点下面看原始响应。</div>') +
+    '<details style="margin-top:8px;font-size:11px;color:var(--text-3)"><summary>查看原始响应（前 1500 字）</summary><div style="word-break:break-all;padding:6px 0">' + esc(JSON.stringify(res).slice(0, 1500)) + '</div></details>';
+
+  log.push(card);
+  box.innerHTML = log.join('');
+
+  // 保存到选品库
+  const store = readJSON('select_items', []);
+  store.push({
+    id: 's' + Date.now(),
+    itemId: itemId,
+    title: title || ('商品 ' + itemId),
+    price: price,
+    fav: favVal,
+    sold: sold,
+    note: '选品于 ' + lifeNow(),
+    ts: Date.now()
+  });
+  writeJSON('select_items', store);
+  toast('已保存到选品库');
+}
+
+function selDel(id) {
+  if (!confirm('删除这条选品？')) return;
+  let list = readJSON('select_items', []);
+  list = list.filter((it) => it.id !== id);
+  writeJSON('select_items', list);
+  toast('已删除');
+  openSelector();
 }
 
 /* ================= 会员页 ================= */
