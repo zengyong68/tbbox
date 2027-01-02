@@ -285,7 +285,7 @@
   .sync-card .sync-change{color:var(--brand);cursor:pointer;padding:4px 2px}
 
   /* toast */
-  .toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%) translateY(8px);background:rgba(26,26,26,.9);color:#fff;font-size:12px;padding:9px 16px;border-radius:20px;opacity:0;transition:.2s;z-index:200;pointer-events:none;white-space:nowrap}
+  .toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%) translateY(8px);background:rgba(26,26,26,.9);color:#fff;font-size:12px;padding:9px 16px;border-radius:20px;opacity:0;transition:.2s;z-index:999;pointer-events:none;white-space:nowrap}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 </style>
 </head>
@@ -2478,12 +2478,29 @@ async function poolCloudPull() {
 /* 粘贴剪贴板 */
 async function selPaste() {
   let text = '';
+  const ta = $('sel-url');
   try {
     if (navigator.clipboard && navigator.clipboard.readText) text = await navigator.clipboard.readText();
-  } catch (e) { /* 权限被拒 */ }
-  if (!text) { toast('剪贴板是空的'); return; }
+  } catch (e) { /* WebView 里读不到剪贴板 */ }
+  if (!text && ta) {
+    // 兜底：老式 execCommand('paste')（WebView 有时可用）
+    try {
+      ta.focus();
+      if (document.execCommand && document.execCommand('paste')) text = ta.value || '';
+    } catch (e) { /* 不支持 */ }
+  }
+  if (!text) {
+    // 最后兜底：聚焦输入框，让用户长按 → 粘贴
+    if (ta) {
+      ta.focus();
+      try { ta.setSelectionRange(ta.value.length, ta.value.length); } catch (e) {}
+    }
+    toast('读不到剪贴板，请长按输入框 → 粘贴');
+    return;
+  }
   $('sel-url').value = text;
-  toast('已粘贴，点「解析选品」');
+  writeJSON('sel_draft', text);
+  toast('已粘贴，点「解析并加入选品池」');
 }
 
 /* 在 App 内置 WebView 打开商品页（先登录） */
